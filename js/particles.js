@@ -155,8 +155,14 @@ export function startParticles(canvas, data, { reduced, labels, area }) {
 
   let mouse = null, shape = 1, morph = 1, visible = false, started = reduced;
   const host = canvas.parentElement;
-  host.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); mouse = [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; }, { passive: true });
-  host.addEventListener('pointerleave', () => { mouse = null; });
+  const at = (x, y) => { const r = canvas.getBoundingClientRect(); mouse = [(x - r.left) * dpr, (y - r.top) * dpr]; };
+  host.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') at(e.clientX, e.clientY); }, { passive: true });
+  host.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouse = null; });
+  // a finger: touch events keep coming while the page scrolls under it (pointer events are cancelled then)
+  host.addEventListener('touchstart', e => at(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  host.addEventListener('touchmove', e => at(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  host.addEventListener('touchend', () => { mouse = null; }, { passive: true });
+  host.addEventListener('touchcancel', () => { mouse = null; }, { passive: true });
 
   const t0 = performance.now(); let prev = t0;
   function frame(now) {

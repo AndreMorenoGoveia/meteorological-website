@@ -136,8 +136,12 @@ export function startFluid(canvas, picA, picB, { reduced }) {
     }
     last = [x, y]; idle = 0;
   };
-  host.addEventListener('pointermove', move, { passive: true });
-  host.addEventListener('pointerleave', () => { last = null; });
+  host.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') move(e); }, { passive: true });
+  host.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') last = null; });
+  // a finger stirs the fluid while it scrolls the page too (pointer events stop once a scroll starts)
+  host.addEventListener('touchstart', e => { last = null; move(e.touches[0]); }, { passive: true });
+  host.addEventListener('touchmove', e => move(e.touches[0]), { passive: true });
+  host.addEventListener('touchend', () => { last = null; }, { passive: true });
 
   // the intro: one stroke across the map so the first screen already shows both pictures
   let intro = 0;
