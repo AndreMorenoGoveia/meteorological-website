@@ -8,6 +8,32 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const safe = (name, fn) => { try { fn(); } catch (e) { console.warn(name, e); } };
 
+// in-page links glide instead of jumping: an eased scroll whose length follows the distance, stopped as soon as
+// the reader scrolls by hand. The address keeps no #hash.
+let glide = 0;
+function scrollToY(y) {
+  cancelAnimationFrame(glide);
+  const from = scrollY, d = y - from;
+  if (reduced || Math.abs(d) < 2) return scrollTo(0, y);
+  const ms = Math.min(1600, 500 + Math.sqrt(Math.abs(d)) * 14), t0 = performance.now();
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  const stop = () => { cancelAnimationFrame(glide); off(); };
+  const off = () => ['wheel', 'touchstart', 'keydown'].forEach(e => removeEventListener(e, stop));
+  ['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, stop, { passive: true, once: true }));
+  const step = now => { const t = Math.min(1, (now - t0) / ms); scrollTo(0, from + d * ease(t)); if (t < 1) glide = requestAnimationFrame(step); else off(); };
+  glide = requestAnimationFrame(step);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || a.closest('dialog') || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+  const id = a.getAttribute('href').slice(1), target = id === 'top' || !id ? null : document.getElementById(id);
+  if (id && id !== 'top' && !target) return;
+  e.preventDefault();
+  scrollToY(target ? target.getBoundingClientRect().top + scrollY : 0);
+  // the skip link still moves the keyboard: focus lands on the section, without a second jump
+  if (a.classList.contains('skip-link') && target) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
+});
+
 // detail sheets: a large modal. The side arrows open it; Esc, the close button or a click on the shade closes it.
 function prepare(d) {
   if (d.dataset.ready) return;
