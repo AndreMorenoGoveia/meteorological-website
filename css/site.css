@@ -189,6 +189,13 @@ footer.closing .footer__legal { margin-top: auto; padding-top: var(--s-5); borde
   opacity: 0; transform: translateY(-4px) scale(.96); transform-origin: top left; transition: opacity .2s, transform .2s; }
 .cur__say.on { opacity: 1; transform: none; }
 
+/* ------------------------------------------------------------ introduction: the three systems */
+.systems { list-style: none; margin: 0; padding: 0; display: grid; grid-template-rows: repeat(3, minmax(0, auto)); align-content: center; gap: var(--s-4); }
+.systems li { display: grid; gap: var(--s-2); padding: var(--s-5) var(--s-6); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: var(--r-md); background: var(--bg); }
+.systems__name { font: 500 22px/1.2 var(--font-display); letter-spacing: -0.01em; }
+.systems__tag { font: 400 13px/1.2 var(--font-mono); color: var(--muted); }
+.systems li > p:last-child { max-width: 46em; }
+
 /* ------------------------------------------------------------ responsive */
 @media (max-width: 1279px) {
   .chapter__copy { grid-column: 1 / span 5; }

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>HGT para previsão local de 24&nbsp;h na Grande São Paulo</title>
-<meta name="description" content="Projeto de formatura: um grafo heterogêneo que funde ERA5, INMET e IAG-USP, comparado a GRU, Pangu-Weather e WRF em custo e precisão.">
+<title>Previsão local de 24&nbsp;h com redes recorrentes e grafo heterogêneo</title>
+<meta name="description" content="Projeto de formatura: um modelo que combina redes recorrentes e um Heterogeneous Graph Transformer para reunir ERA5, INMET e IAG-USP, comparado a GRU, Pangu-Weather e WRF em custo e precisão.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="HGT para previsão local de 24&nbsp;h na Grande São Paulo">
-<meta property="og:description" content="Três avaliações de custo e precisão de um Heterogeneous Graph Transformer nas estações da Região Metropolitana de São Paulo.">
+<meta property="og:title" content="Previsão local de 24&nbsp;h com redes recorrentes e grafo heterogêneo">
+<meta property="og:description" content="Três avaliações de custo e precisão de um modelo GRU + HGT nas estações da Região Metropolitana de São Paulo.">
 <meta property="og:image" content="https://andremorenogoveia.github.io/meteorological-website/share.jpg">
 <meta property="og:url" content="https://andremorenogoveia.github.io/meteorological-website/">
 <link rel="canonical" href="https://andremorenogoveia.github.io/meteorological-website/">
@@ -54,9 +54,10 @@
 
 <header class="nav nav--centre nav--tone ground-inverse">
   <div class="wrap nav__bar">
-    <a class="skip-link" href="#custo">Pular para o conteúdo</a>
+    <a class="skip-link" href="#introducao">Pular para o conteúdo</a>
     <a class="nav__logo" href="#top" aria-label="HGT RMSP, início"><svg class="logo-mark" viewBox="0 0 28 28" aria-hidden="true"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"><path d="M5 6 21 14M5 14h16M5 22l16-8"/></g><circle cx="5" cy="6" r="2.6" fill="#a1ffcb"/><circle cx="5" cy="14" r="2.6" fill="#ffffff"/><circle cx="5" cy="22" r="2.6" fill="#ffc46b"/><circle cx="21.5" cy="14" r="5" fill="#a1ffcb"/><circle cx="21.5" cy="14" r="2" fill="#232323"/></svg><span class="logo-word">HGT<span>RMSP</span></span></a>
     <nav class="nav__links" aria-label="Capítulos">
+      <div class="nav__item"><a class="nav__link" href="#introducao">Introdução</a></div>
       <div class="nav__item"><a class="nav__link" href="#custo">Custo</a></div>
       <div class="nav__item"><a class="nav__link" href="#dados">Dados</a></div>
       <div class="nav__item"><a class="nav__link" href="#arquitetura">Arquitetura</a></div>
@@ -77,8 +78,8 @@
       <div class="hero-text">
         <div class="hero-copy">
           <p class="hero-notice">Projeto de formatura · Escola Politécnica da USP · 2026</p>
-          <h1 id="hero-h">Previsão do tempo de 24&nbsp;h com grafo heterogêneo</h1>
-          <p class="t-lead">Um Heterogeneous Graph Transformer junta a reanálise ERA5 a oito estações da Grande São Paulo e prevê temperatura, orvalho e vento em 0,14&nbsp;s por previsão.</p>
+          <h1 id="hero-h">Previsão do tempo de 24&nbsp;h com redes recorrentes e grafo heterogêneo</h1>
+          <p class="t-lead">Um modelo que combina redes neurais recorrentes a um Heterogeneous Graph Transformer reúne a reanálise ERA5 e oito estações da Grande São Paulo para prever temperatura, ponto de orvalho e vento nas 24&nbsp;horas seguintes.</p>
           <div class="hero-authors">
             <ul aria-label="Autores">
               <li><i style="--c:#13a36b"></i>André Moreno</li>
@@ -91,114 +92,148 @@
         <div class="hero-legend" aria-hidden="true">
           <p class="t-label"><span class="hero-legend__dot"></span>Passe o cursor sobre o mapa</p>
           <div class="hero-legend__bar"><span>20&nbsp;°C</span><i></i><span>37&nbsp;°C</span></div>
-          <p class="t-small muted">ERA5 em 30 set. 2025, 15&nbsp;h. Por cima, a grade de 25&nbsp;km; por baixo, os 164 nós do grafo.</p>
+          <p class="t-small muted">Temperatura do ERA5 em 30 set. 2025, às 15&nbsp;h. A camada superior mostra a grade de 25&nbsp;km; a inferior, os 164 nós do grafo.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 1. CUSTO -->
-  <section class="section chapter" id="custo" aria-labelledby="custo-h">
+  <!-- 1. INTRODUÇÃO -->
+  <section class="section chapter" id="introducao" aria-labelledby="introducao-h">
     <div class="wrap grid chapter__grid">
       <div class="chapter__copy">
-        <p class="chapter__num t-label">01 · Motivação</p>
-        <h2 id="custo-h">Custo de uma previsão na mesma CPU</h2>
-        <p class="t-lead">O WRF leva 5&nbsp;horas por previsão e o Pangu-Weather, 19,5&nbsp;minutos. O HGT termina em 0,14&nbsp;s, então pode rodar a cada hora num notebook.</p>
-        <p class="chapter__q">A pergunta do trabalho: quanto essa economia custa em precisão?</p>
-        <button class="btn btn--secondary" type="button" data-race>Rodar as três previsões</button>
+        <p class="chapter__num t-label">01 · Introdução</p>
+        <h2 id="introducao-h">Previsão do tempo em escala local</h2>
+        <p class="t-lead">As previsões meteorológicas costumam vir de modelos que simulam a atmosfera de uma região inteira ou do planeta. Este trabalho investiga se um modelo de aprendizado treinado com as estações da própria região consegue prever as 24&nbsp;horas seguintes em cada estação, com custo computacional muito menor.</p>
+        <p class="t-small muted">Para a comparação com as estações, as previsões do WRF e do Pangu-Weather passam por uma correção estatística local, o MOS.</p>
       </div>
       <div class="chapter__stage" data-visual>
-      <div class="chapter__visual viz" id="viz-custo" role="img" aria-label="Corrida das três previsões: o HGT termina em 0,14 segundo, o Pangu-Weather em 19,5&nbsp;minutos e o WRF em 5&nbsp;horas."></div>
-      <button class="side-arrow" type="button" data-sheet="sheet-custo" aria-label="Ler como foi feito: motivação e objetivo">
-        <span class="side-arrow__label">Ler como foi feito</span>
+      <ul class="chapter__visual systems" aria-label="Os três sistemas comparados">
+        <li style="--c:#232323">
+          <p class="systems__name">WRF</p>
+          <p class="systems__tag">Modelo numérico regional</p>
+          <p>Resolve as equações físicas da atmosfera numa grade sobre a região, com até 1&nbsp;km de resolução. É a abordagem tradicional e a de maior custo: cada previsão leva horas.</p>
+        </li>
+        <li style="--c:#c2417a">
+          <p class="systems__name">Pangu-Weather</p>
+          <p class="systems__tag">Modelo global de aprendizado profundo</p>
+          <p>Treinado com décadas da reanálise ERA5, prevê o planeta inteiro em minutos. A resolução, porém, é de cerca de 25&nbsp;km, e a execução exige muita memória.</p>
+        </li>
+        <li style="--c:#13a36b">
+          <p class="systems__name">Modelo proposto (GRU + HGT)</p>
+          <p class="systems__tag">Modelo local de aprendizado</p>
+          <p>Prevê apenas os pontos de interesse. Redes recorrentes (GRU) leem o histórico de cada estação e do ERA5, e um transformer de grafo heterogêneo (HGT) combina essas informações entre pontos vizinhos.</p>
+        </li>
+      </ul>
+      <button class="side-arrow" type="button" data-sheet="sheet-intro" aria-label="Ler mais: contexto e objetivos">
+        <span class="side-arrow__label">Ler mais</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
       </button>
       </div>
     </div>
   </section>
 
-  <!-- 2. DADOS -->
-  <section class="section chapter ground-surface" id="dados" aria-labelledby="dados-h">
+  <!-- 2. CUSTO -->
+  <section class="section chapter ground-surface" id="custo" aria-labelledby="custo-h">
     <div class="wrap grid chapter__grid">
       <div class="chapter__copy">
-        <p class="chapter__num t-label">02 · Dados</p>
-        <h2 id="dados-h">Três fontes num só grafo</h2>
-        <p class="t-lead">156 pontos do ERA5, sete estações do INMET e a estação do IAG-USP. Cada amostra usa 48&nbsp;h de contexto para prever as 24&nbsp;h seguintes.</p>
-        <p class="chapter__hint t-small muted">Clique numa estação para ver a janela dela.</p>
+        <p class="chapter__num t-label">02 · Custo</p>
+        <h2 id="custo-h">Tempo de execução de cada previsão</h2>
+        <p class="t-lead">No mesmo computador, o WRF levou cerca de 5&nbsp;horas por previsão e o Pangu-Weather, 19,5&nbsp;minutos. O modelo proposto concluiu a previsão em 0,14&nbsp;s, o que permite executá-lo a cada hora em um notebook.</p>
+        <p class="chapter__q">A questão central do trabalho é quanto dessa economia se perde em precisão.</p>
+        <button class="btn btn--secondary" type="button" data-race>Simular as três previsões</button>
+      </div>
+      <div class="chapter__stage" data-visual>
+      <div class="chapter__visual viz" id="viz-custo" role="img" aria-label="Simulação das três previsões: o modelo proposto termina em 0,14 segundo, o Pangu-Weather em 19,5 minutos e o WRF em 5 horas."></div>
+      <button class="side-arrow" type="button" data-sheet="sheet-custo" aria-label="Ler mais: medição do custo">
+        <span class="side-arrow__label">Ler mais</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. DADOS -->
+  <section class="section chapter" id="dados" aria-labelledby="dados-h">
+    <div class="wrap grid chapter__grid">
+      <div class="chapter__copy">
+        <p class="chapter__num t-label">03 · Dados</p>
+        <h2 id="dados-h">Fontes de dados</h2>
+        <p class="t-lead">O modelo usa 156 pontos de grade do ERA5, sete estações do INMET e a estação do IAG-USP. Cada previsão parte das 48&nbsp;horas anteriores e cobre as 24&nbsp;horas seguintes.</p>
+        <p class="chapter__hint t-small muted">Clique numa estação para ver a série dela.</p>
       </div>
       <div class="chapter__stage" data-visual>
       <div class="chapter__visual viz viz--split">
         <div class="viz-map" id="viz-map"></div>
         <div class="viz-series" id="viz-series"></div>
       </div>
-      <button class="side-arrow" type="button" data-sheet="sheet-dados" aria-label="Ler como foi feito: dados e pré-processamento">
-        <span class="side-arrow__label">Ler como foi feito</span>
+      <button class="side-arrow" type="button" data-sheet="sheet-dados" aria-label="Ler mais: dados e pré-processamento">
+        <span class="side-arrow__label">Ler mais</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
       </button>
       </div>
     </div>
   </section>
 
-  <!-- 3. ARQUITETURA (particles) -->
+  <!-- 4. ARQUITETURA (particles) -->
   <section class="section chapter chapter--dark ground-inverse" id="arquitetura" aria-labelledby="arq-h">
     <canvas class="particles" id="particles" aria-hidden="true"></canvas>
     <div class="flow-labels" id="flow-labels" aria-hidden="true"></div>
     <div class="wrap grid chapter__grid">
       <div class="chapter__copy">
-        <p class="chapter__num t-label">03 · Arquitetura</p>
-        <h2 id="arq-h">Arquitetura do HGT em três estágios</h2>
-        <p class="t-lead">Siga uma previsão da esquerda para a direita: 48&nbsp;h de contexto entram nos codificadores GRU, o grafo troca mensagens e o decodificador entrega 24&nbsp;h por estação.</p>
+        <p class="chapter__num t-label">04 · Arquitetura</p>
+        <h2 id="arq-h">Estrutura do modelo</h2>
+        <p class="t-lead">A figura acompanha uma previsão da esquerda para a direita. Redes recorrentes (GRU) leem as 48&nbsp;horas de cada fonte, o HGT troca informação entre os pontos do grafo e outra rede recorrente produz as 24&nbsp;horas previstas para cada estação.</p>
         <ul class="flow-key" aria-label="Cores do fluxo">
-          <li><i style="--k:#a1ffcb"></i>ERA5, 156 nós</li>
+          <li><i style="--k:#a1ffcb"></i>ERA5, 156 pontos</li>
           <li><i style="--k:#ffffff"></i>INMET, 7 estações</li>
           <li><i style="--k:#ffc46b"></i>IAG-USP</li>
         </ul>
         <div class="seg" role="tablist" aria-label="Modelo exibido">
-          <button type="button" role="tab" aria-selected="false" data-shape="0">GRU sem grafo</button>
-          <button type="button" role="tab" aria-selected="true" data-shape="1">HGT com grafo</button>
+          <button type="button" role="tab" aria-selected="false" data-shape="0">Só GRU</button>
+          <button type="button" role="tab" aria-selected="true" data-shape="1">GRU + HGT</button>
         </div>
-        <p class="t-small muted chapter__hint" data-shape-note>No HGT, a saída de cada estação mistura as cores das fontes que a alcançaram.</p>
-        
+        <p class="t-small muted chapter__hint" data-shape-note>Com o HGT, a previsão de cada estação combina as cores das fontes que a alcançaram.</p>
       </div>
       <div class="chapter__stage" data-visual>
       <div class="chapter__visual chapter__visual--open"></div>
-      <button class="side-arrow" type="button" data-sheet="sheet-arq" aria-label="Ler como foi feito: arquitetura do HGT">
-        <span class="side-arrow__label">Ler como foi feito</span>
+      <button class="side-arrow" type="button" data-sheet="sheet-arq" aria-label="Ler mais: estrutura do modelo">
+        <span class="side-arrow__label">Ler mais</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
       </button>
       </div>
     </div>
   </section>
 
-  <!-- 4. ESCOLHA DO MODELO -->
+  <!-- 5. ESCOLHA DO MODELO -->
   <section class="section chapter" id="escolha" aria-labelledby="escolha-h">
     <div class="wrap grid chapter__grid">
       <div class="chapter__copy">
-        <p class="chapter__num t-label">04 · Avaliação 1</p>
-        <h2 id="escolha-h">O grafo frente a GRU e ST-MCAR</h2>
-        <p class="t-lead">No teste de julho a dezembro de 2024, o HGT reduziu o RMSE de temperatura em 10,6% frente ao GRU. Sem 30% do contexto, o erro dele não mudou.</p>
-        <div class="seg" role="group" aria-label="Contexto removido">
+        <p class="chapter__num t-label">05 · Avaliação 1</p>
+        <h2 id="escolha-h">Contribuição do grafo</h2>
+        <p class="t-lead">No teste de julho a dezembro de 2024, o modelo com HGT reduziu o erro de temperatura em 10,6% em relação ao modelo só com GRU e manteve o desempenho mesmo sem 30% dos dados das estações.</p>
+        <div class="seg" role="group" aria-label="Medida exibida">
           <button type="button" aria-pressed="true" data-drop="0">Concordância</button>
-          <button type="button" aria-pressed="false" data-drop="30">Sem 30% do contexto</button>
+          <button type="button" aria-pressed="false" data-drop="30">Sem 30% dos dados</button>
         </div>
       </div>
       <div class="chapter__stage" data-visual>
       <div class="chapter__visual viz" id="viz-escolha"></div>
-      <button class="side-arrow" type="button" data-sheet="sheet-escolha" aria-label="Ler como foi feito: escolha do modelo">
-        <span class="side-arrow__label">Ler como foi feito</span>
+      <button class="side-arrow" type="button" data-sheet="sheet-escolha" aria-label="Ler mais: contribuição do grafo">
+        <span class="side-arrow__label">Ler mais</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
       </button>
       </div>
     </div>
   </section>
 
-  <!-- 5. SISTEMAS FÍSICOS -->
+  <!-- 6. SISTEMAS FÍSICOS -->
   <section class="section chapter ground-surface" id="fisicos" aria-labelledby="fisicos-h">
     <div class="wrap grid chapter__grid">
       <div class="chapter__copy">
-        <p class="chapter__num t-label">05 · Avaliação 2</p>
-        <h2 id="fisicos-h">HGT, Pangu-Weather e WRF em 64&nbsp;casos de 2025</h2>
-        <p class="t-lead">Teste cego e pré-registrado. O HGT corta 54% do erro da persistência, mas o Pangu-Weather corrigido por MOS fica 15,9% à frente na temperatura.</p>
+        <p class="chapter__num t-label">06 · Avaliação 2</p>
+        <h2 id="fisicos-h">Comparação com WRF e Pangu-Weather</h2>
+        <p class="t-lead">Em 64&nbsp;casos de 2025, definidos antes da análise, o modelo proposto reduziu em 54% o erro da persistência, a referência que supõe que o tempo não muda. Na temperatura, o Pangu-Weather corrigido por MOS teve erro 15,9% menor.</p>
         <div class="seg" role="group" aria-label="Variável">
           <button type="button" aria-pressed="true" data-var="t">Temperatura</button>
           <button type="button" aria-pressed="false" data-var="w">Vento</button>
@@ -206,30 +241,30 @@
       </div>
       <div class="chapter__stage" data-visual>
       <div class="chapter__visual viz" id="viz-fisicos"></div>
-      <button class="side-arrow" type="button" data-sheet="sheet-fisicos" aria-label="Ler como foi feito: comparação com sistemas físicos">
-        <span class="side-arrow__label">Ler como foi feito</span>
+      <button class="side-arrow" type="button" data-sheet="sheet-fisicos" aria-label="Ler mais: comparação com sistemas físicos">
+        <span class="side-arrow__label">Ler mais</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
       </button>
       </div>
     </div>
   </section>
 
-  <!-- 6. ATUALIZAÇÃO CONTÍNUA -->
+  <!-- 7. ATUALIZAÇÃO CONTÍNUA -->
   <section class="section chapter" id="continuo" aria-labelledby="continuo-h">
     <div class="wrap grid chapter__grid">
       <div class="chapter__copy">
-        <p class="chapter__num t-label">06 · Avaliação 3</p>
-        <h2 id="continuo-h">Onze formas de atualizar o modelo a cada ano</h2>
-        <p class="t-lead">Retreinar com todos os anos reduziu a perda em 24,4% em 2025. O ajuste fino com replay empatou com o retreino usando um sétimo da GPU.</p>
+        <p class="chapter__num t-label">07 · Avaliação 3</p>
+        <h2 id="continuo-h">Atualização anual do modelo</h2>
+        <p class="t-lead">Onze estratégias de atualização foram comparadas. Retreinar o modelo com todos os anos disponíveis reduziu o erro em 24,4% em 2025, e o ajuste fino com replay alcançou resultado equivalente com um sétimo do tempo de GPU.</p>
         <div class="seg" role="group" aria-label="Medida">
           <button type="button" aria-pressed="true" data-metric="L">Ganho em 2025</button>
-          <button type="button" aria-pressed="false" data-metric="R">Memória do passado</button>
+          <button type="button" aria-pressed="false" data-metric="R">Anos anteriores</button>
         </div>
       </div>
       <div class="chapter__stage" data-visual>
       <div class="chapter__visual viz" id="viz-continuo"></div>
-      <button class="side-arrow" type="button" data-sheet="sheet-continuo" aria-label="Ler como foi feito: atualização contínua">
-        <span class="side-arrow__label">Ler como foi feito</span>
+      <button class="side-arrow" type="button" data-sheet="sheet-continuo" aria-label="Ler mais: atualização contínua">
+        <span class="side-arrow__label">Ler mais</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
       </button>
       </div>
@@ -241,12 +276,12 @@
 <footer class="closing ground-inverse" id="conclusoes" aria-labelledby="conclusoes-h">
   <div class="wrap closing__wrap">
     <div class="closing__call">
-    <p class="chapter__num t-label">07 · Conclusões</p>
-    <h2 id="conclusoes-h" class="closing__type">Previsão local de 24&nbsp;h em 0,14&nbsp;s. <span class="muted">Estável mesmo sem 30% dos dados das estações.</span></h2>
+    <p class="chapter__num t-label">08 · Conclusões</p>
+    <h2 id="conclusoes-h" class="closing__type">Previsão local de 24&nbsp;h em 0,14&nbsp;s, <span class="muted">com desempenho estável mesmo sem 30% dos dados das estações.</span></h2>
     <div class="grid closing__grid">
-      <p class="closing__p">Com os sensores que já existem e uma CPU comum, o HGT corta 54% do erro da persistência na temperatura e se mantém atualizado por um sétimo do custo do retreino. Onde não há previsão global, ou falta computação, é a opção indicada.</p>
+      <p class="closing__p">Com sensores já instalados e um processador comum, o modelo proposto reduz em 54% o erro da persistência na temperatura e pode ser atualizado a cada ano com um sétimo do custo de um retreino completo. É uma alternativa adequada onde não há previsões globais disponíveis ou onde a capacidade computacional é limitada.</p>
       <div class="btn-row closing__actions">
-        <button class="btn btn--primary" type="button" data-sheet="sheet-conclusoes">Ler as limitações</button>
+        <button class="btn btn--primary" type="button" data-sheet="sheet-conclusoes">Conclusões e limitações</button>
         <a class="btn btn--secondary" href="#top">Voltar ao início</a>
       </div>
     </div>
@@ -259,67 +294,77 @@
 </footer>
 
 <!-- ============================ DETAIL SHEETS ============================ -->
-<dialog class="sheet" id="sheet-custo" aria-labelledby="sheet-custo-h">
-  <div class="sheet__bar"><p class="t-label">01 · Motivação e objetivo</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<dialog class="sheet" id="sheet-intro" aria-labelledby="sheet-intro-h">
+  <div class="sheet__bar"><p class="t-label">01 · Introdução</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sheet__scroll" tabindex="-1" autofocus><article class="sheet__body build">
-    <h2 id="sheet-custo-h">Por que medir custo e precisão juntos</h2>
-    <h3>Motivação</h3>
-    <p data-say="Giovani: começo pela motivação">Prever o tempo para um ponto, como uma estação na zona sul de São Paulo, costuma depender de sistemas caros. Um modelo numérico regional como o WRF gasta horas por previsão. Emuladores globais como o Pangu-Weather são muito mais rápidos, mas exigem dezenas de gigabytes de memória e entregam campos de cerca de 25&nbsp;km, que não coincidem com o que um sensor mede.</p>
-    <p>Em áreas urbanas, temperatura e vento mudam em poucos quilômetros. Por isso essas previsões são corrigidas ponto a ponto por regressão estatística, o Model Output Statistics (MOS).</p>
-    <p>A região já tem sensores. As estações automáticas do INMET e a estação do IAG-USP medem temperatura, umidade e vento a cada hora. Um modelo que aprende direto com elas, usando o ERA5 como contexto de grande escala, prevê as próximas 24&nbsp;horas em frações de segundo.</p>
-    <h3>Objetivo</h3>
-    <ol>
-      <li>Verificar se o grafo melhora a previsão frente a modelos sem grafo treinados com os mesmos dados: um GRU e uma variante com codificação espaço-temporal (ST-MCAR).</li>
-      <li>Comparar precisão e custo do HGT com os do Pangu-Weather e do WRF, ambos corrigidos por MOS, num ano de teste nunca usado no desenvolvimento.</li>
-      <li>Medir quanto custa manter o modelo preciso ao longo dos anos, comparando estratégias de atualização anual.</li>
+    <h2 id="sheet-intro-h">Contexto e objetivos</h2>
+    <h3>Contexto</h3>
+    <p data-say="Giovani: primeiro o contexto">A previsão do tempo para um local específico, como uma estação meteorológica na zona sul de São Paulo, normalmente depende de modelos que simulam a atmosfera de uma região inteira ou do planeta. Há dois tipos principais desses modelos.</p>
+    <p>Os modelos numéricos, como o WRF (Weather Research and Forecasting), resolvem as equações físicas da atmosfera sobre uma grade. Com grades finas, chegam a cerca de 1&nbsp;km de resolução, mas cada previsão exige horas de processamento.</p>
+    <p>Os modelos globais de aprendizado profundo, como o Pangu-Weather, foram treinados com décadas de reanálise e produzem previsões para o planeta inteiro em minutos. A resolução, porém, é de cerca de 25&nbsp;km, e a execução exige dezenas de gigabytes de memória.</p>
+    <p>Em áreas urbanas, temperatura e vento variam em poucos quilômetros, e nenhum dos dois sistemas representa diretamente o que um sensor mede. Por isso, as previsões costumam ser corrigidas ponto a ponto por uma regressão estatística, chamada <span data-k>Model Output Statistics (MOS)</span>.</p>
+    <h3>Abordagem proposta</h3>
+    <p data-say="André: em seguida, a proposta">A Região Metropolitana de São Paulo já conta com as estações automáticas do INMET e com a estação do IAG-USP, que medem temperatura, umidade e vento a cada hora. A proposta é um modelo que aprende diretamente com essas medições e usa o ERA5, uma reanálise global, como informação de grande escala.</p>
+    <p>O modelo representa as estações e os pontos do ERA5 como nós de um grafo. Redes neurais recorrentes (GRU) resumem o histórico de cada nó, um Heterogeneous Graph Transformer (HGT) combina as informações entre nós de tipos diferentes, e uma segunda etapa recorrente gera a previsão das 24&nbsp;horas seguintes. Como prevê apenas os pontos de interesse, o modelo é executado em <span data-k>frações de segundo</span>.</p>
+    <h3>Objetivos</h3>
+    <ol data-say="Matheus: um objetivo por avaliação">
+      <li>Verificar se o grafo melhora a previsão em relação a modelos sem grafo treinados com os mesmos dados: uma rede GRU simples e uma variante com informação de tempo e posição (ST-MCAR).</li>
+      <li>Comparar a precisão e o custo do modelo proposto com os do Pangu-Weather e do WRF, ambos corrigidos por MOS, em um ano de teste não utilizado durante o desenvolvimento.</li>
+      <li>Avaliar o custo de manter o modelo atualizado ao longo dos anos, comparando estratégias de atualização anual.</li>
     </ol>
-    <h3>Custo medido</h3>
-    <div class="table-wrap" data-say="Matheus: medianas na mesma CPU|André: o HGT fica em destaque" data-circle="tbody tr:first-child"><table>
+  </article></div>
+</dialog>
+
+<dialog class="sheet" id="sheet-custo" aria-labelledby="sheet-custo-h">
+  <div class="sheet__bar"><p class="t-label">02 · Custo</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sheet__scroll" tabindex="-1" autofocus><article class="sheet__body build">
+    <h2 id="sheet-custo-h">Medição do custo computacional</h2>
+    <h3>Tempos medidos</h3>
+    <div class="table-wrap" data-say="Matheus: medianas no mesmo computador|André: o modelo proposto em destaque" data-circle="tbody tr:first-child"><table>
       <thead><tr><th>Sistema</th><th>Mediana</th><th>Percentil 95</th><th>Memória</th><th>Razão em CPU</th></tr></thead>
       <tbody>
-        <tr><td>HGT (CPU, 8 threads)</td><td>0,138&nbsp;s</td><td>0,175&nbsp;s</td><td>1,4&nbsp;GB</td><td>1×</td></tr>
-        <tr><td>HGT (GPU)</td><td>0,154&nbsp;s</td><td>0,208&nbsp;s</td><td>1,4&nbsp;GB</td><td>–</td></tr>
+        <tr><td>GRU + HGT (CPU, 8 threads)</td><td>0,138&nbsp;s</td><td>0,175&nbsp;s</td><td>1,4&nbsp;GB</td><td>1×</td></tr>
+        <tr><td>GRU + HGT (GPU)</td><td>0,154&nbsp;s</td><td>0,208&nbsp;s</td><td>1,4&nbsp;GB</td><td>–</td></tr>
         <tr><td>Pangu-Weather (CPU, 8 threads)</td><td>19,5&nbsp;min</td><td>26,5&nbsp;min</td><td>9,4&nbsp;GB</td><td>~8.500×</td></tr>
-        <tr><td>WRF (1 processo MPI, 4 threads)</td><td>4,98&nbsp;h</td><td>5,20&nbsp;h</td><td>1,6&nbsp;GB</td><td>~130.000×</td></tr>
+        <tr><td>WRF (CPU, 4 threads)</td><td>4,98&nbsp;h</td><td>5,20&nbsp;h</td><td>1,6&nbsp;GB</td><td>~130.000×</td></tr>
       </tbody>
     </table></div>
-    <p>As corridas foram isoladas num Ryzen 7 5800H com RTX 3060 Laptop de 6&nbsp;GB e 12,5&nbsp;GB de RAM. O HGT teve 30 repetições em cada um de três casos; os outros, três. O tempo do Pangu-Weather inclui paginação de memória, porque o modelo ocupa 9,4&nbsp;GB numa máquina de 12,5&nbsp;GB: é um limite superior.</p>
-    <p>Os cinco treinos do HGT somam cerca de 32&nbsp;horas de GPU. Esse investimento se paga contra o Pangu-Weather em <span data-k>cerca de 100 previsões</span>.</p>
-    <h3>Comparação justa</h3>
-    <p>Comparar um modelo treinado nas estações com previsões físicas brutas superestima o ganho dele, porque mede sobretudo a falta de calibração local dos sistemas físicos. Por isso os sistemas de referência foram <span data-k>corrigidos por MOS</span>, e as duas avaliações principais seguiram planos de análise registrados antes de abrir o ano de teste.</p>
+    <p>Todas as execuções foram feitas isoladamente no mesmo notebook, com processador Ryzen 7 5800H, placa de vídeo RTX 3060 Laptop de 6&nbsp;GB e 12,5&nbsp;GB de memória. O modelo proposto foi executado 30 vezes em cada um de três casos, e os demais sistemas, três vezes. O tempo do Pangu-Weather inclui o uso de memória virtual, pois o modelo ocupa 9,4&nbsp;GB de uma máquina com 12,5&nbsp;GB. Por isso, esse valor deve ser lido como limite superior.</p>
+    <p>O treinamento do modelo proposto, com cinco repetições, soma cerca de 32&nbsp;horas de GPU. Em relação ao Pangu-Weather, esse custo é compensado após <span data-k>cerca de 100 previsões</span>.</p>
+    <h3>Critérios de comparação</h3>
+    <p data-say="Giovani: correção nos dois sistemas">Comparar um modelo treinado com os dados das estações a previsões físicas sem correção tende a superestimar a vantagem dele, porque a diferença reflete principalmente a falta de calibração local desses sistemas. Por isso, o WRF e o Pangu-Weather foram <span data-k>corrigidos por MOS</span>, e os planos de análise das duas avaliações principais foram registrados antes da abertura do ano de teste.</p>
   </article></div>
 </dialog>
 
 <dialog class="sheet" id="sheet-dados" aria-labelledby="sheet-dados-h">
-  <div class="sheet__bar"><p class="t-label">02 · Dados e pré-processamento</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sheet__bar"><p class="t-label">03 · Dados</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sheet__scroll" tabindex="-1" autofocus><article class="sheet__body build">
-    <h2 id="sheet-dados-h">Dados sem vazamento do futuro</h2>
-    <h3>As três fontes</h3>
-    <p>O ERA5 dá o contexto regional. As estações automáticas do INMET a até 250&nbsp;km do IAG são sete: A701, A712, A713, A728, A744, A755 e A771. A estação do IAG-USP é a referência local. As quatro variáveis, de entrada e de alvo, são temperatura do ar, ponto de orvalho e as componentes u e v do vento.</p>
-    <p>As séries foram reunidas em NetCDF com eixo horário comum. 2020 a 2024 ficaram num arquivo; 2025 e 2026, usados só como teste, em arquivos separados para nunca serem lidos no desenvolvimento. Cada arquivo tem impressão digital SHA-256.</p>
+    <h2 id="sheet-dados-h">Dados e pré-processamento</h2>
+    <h3>Fontes</h3>
+    <p>O ERA5 fornece o contexto de grande escala. As estações automáticas do INMET num raio de 250&nbsp;km do IAG são sete: A701, A712, A713, A728, A744, A755 e A771. A estação do IAG-USP é a referência local. As mesmas quatro variáveis são usadas como entrada e como alvo: temperatura do ar, ponto de orvalho e as duas componentes do vento.</p>
+    <p>As séries foram reunidas em arquivos com eixo horário comum. Os anos de 2020 a 2024 ficaram num arquivo, e os de 2025 e 2026, reservados para teste, em arquivos separados, para que não fossem lidos durante o desenvolvimento.</p>
     <h3>Pré-processamento</h3>
-    <ol data-say="Matheus: seis passos, nesta ordem">
-      <li>O valor -99, que nas planilhas do IAG significa perda, e valores não finitos são marcados como ausentes antes de qualquer transformação.</li>
-      <li>O vento vira componentes: u = −V sen θ e v = −V cos θ. Vento de oeste (270°) dá u &gt; 0.</li>
-      <li>Velocidade nula com direção ausente é calmaria e gera u = v = 0 válidos.</li>
-      <li>Cada valor recebe uma máscara de observado, que nunca passa de falso para verdadeiro depois.</li>
-      <li>Lacunas do contexto são preenchidas só com valores anteriores ao instante da previsão.</li>
-      <li>Cada variável é padronizada com média e desvio estimados só no treino.</li>
+    <ol data-say="Matheus: cinco passos, nesta ordem">
+      <li>Registros de perda de dado (marcados como -99 nas planilhas do IAG) e valores inválidos são tratados como ausentes.</li>
+      <li>A velocidade e a direção do vento são convertidas em duas componentes, leste-oeste e norte-sul.</li>
+      <li>Períodos de calmaria, com velocidade nula e sem direção, são tratados como vento zero, e não como dado ausente.</li>
+      <li>Lacunas no histórico de entrada são preenchidas apenas com valores anteriores ao momento da previsão.</li>
+      <li>Cada variável é normalizada com média e desvio padrão calculados somente nos dados de treino.</li>
     </ol>
-    <p>Alvos nunca são preenchidos. Um alvo ausente fica com a máscara falsa e sai da perda e de todas as métricas.</p>
-    <h3>A janela</h3>
-    <p>Cada amostra é definida por um instante t<sub>φ</sub>. O contexto cobre as 48&nbsp;horas anteriores e o alvo, as 24 seguintes, em resolução horária. No treino, os instantes são espaçados de 6&nbsp;horas. Uma amostra pertence à partição que contém toda a sua janela de alvo.</p>
-    <h3>A auditoria</h3>
-    <p data-say="André: essa foi a parte mais trabalhosa|Giovani: e a que mais mudou os números">Antes de qualquer treino usado nos resultados, o código herdado foi auditado. A auditoria achou lacunas preenchidas por interpolação sobre a partição inteira e pela média da partição, ambas usando valores posteriores à previsão; avaliação automática do teste ao fim do treino; e falta de tratamento do -99 e do vento calmo. Cada correção veio com testes sobre dados sintéticos.</p>
-    <h3>Limites dos dados</h3>
-    <p>Desde julho de 2023, a planilha do IAG só tem temperatura e orvalho entre 07:00 e 15:00, cerca de 9 das 24&nbsp;horas. As métricas de temperatura no IAG avaliam sobretudo o dia. A estação fica a cerca de 15&nbsp;km da Cidade Universitária. Em 2025,&nbsp;horas de orvalho sem medição vinham preenchidas por fórmulas da planilha e foram mascaradas (<span data-k>4.399&nbsp;horas</span>).</p>
-    <div class="table-wrap" data-say="Matheus: 2025 só abriu com tudo congelado" data-circle="tbody tr:nth-child(5)"><table>
-      <thead><tr><th>Período</th><th>Escolha do modelo</th><th>Sistemas físicos</th><th>Atualização contínua</th></tr></thead>
+    <p>Os valores a prever nunca são preenchidos. Quando estão ausentes, ficam fora do treinamento e das métricas.</p>
+    <h3>Janela de previsão</h3>
+    <p>Cada amostra corresponde a um instante de previsão. O modelo recebe as 48&nbsp;horas anteriores e prevê as 24&nbsp;horas seguintes, hora a hora. No treino, os instantes são espaçados de 6&nbsp;horas, e cada amostra pertence ao período que contém todo o seu intervalo previsto.</p>
+    <h3>Revisão do código</h3>
+    <p data-say="André: etapa feita antes dos treinos">Antes dos treinamentos usados nos resultados, o código herdado de trabalhos anteriores foi revisado. A revisão encontrou preenchimentos de lacunas que usavam valores posteriores ao instante da previsão, uma avaliação automática no conjunto de teste ao fim do treino e a falta de tratamento para o valor -99 e para o vento calmo. Cada correção foi acompanhada de testes com dados sintéticos.</p>
+    <h3>Limitações dos dados</h3>
+    <p>Desde julho de 2023, a planilha do IAG registra temperatura e ponto de orvalho apenas entre 7h e 15h, cerca de 9 das 24&nbsp;horas. Assim, as métricas de temperatura no IAG refletem principalmente o período diurno. A estação fica a cerca de 15&nbsp;km da Cidade Universitária. Em 2025, <span data-k>4.399&nbsp;horas</span> de ponto de orvalho sem medição estavam preenchidas por fórmulas da planilha e foram descartadas.</p>
+    <div class="table-wrap" data-say="Matheus: 2025 só foi usado no teste final" data-circle="tbody tr:nth-child(5)"><table>
+      <thead><tr><th>Período</th><th>Avaliação 1</th><th>Avaliação 2</th><th>Avaliação 3</th></tr></thead>
       <tbody>
         <tr><td>2020–2022</td><td>treino</td><td>treino</td><td>treino do modelo-base</td></tr>
         <tr><td>2023</td><td>treino</td><td>treino (piloto)</td><td>treino do 1.º passo</td></tr>
-        <tr><td>2024, 1.º sem.</td><td>validação</td><td>seleção da arquitetura</td><td>desenvolvimento</td></tr>
-        <tr><td>2024, 2.º sem.</td><td><strong>teste</strong> (733 janelas)</td><td>seleção da arquitetura</td><td>desenvolvimento</td></tr>
+        <tr><td>2024, 1.º sem.</td><td>validação</td><td>ajuste do modelo</td><td>desenvolvimento</td></tr>
+        <tr><td>2024, 2.º sem.</td><td><strong>teste</strong> (733 previsões)</td><td>ajuste do modelo</td><td>desenvolvimento</td></tr>
         <tr><td>2025</td><td>–</td><td><strong>teste</strong> (64&nbsp;casos)</td><td><strong>teste</strong> (363&nbsp;dias)</td></tr>
         <tr><td>2026, jan.–set.</td><td>–</td><td>–</td><td><strong>replicação</strong> (271&nbsp;dias)</td></tr>
       </tbody>
@@ -328,183 +373,170 @@
 </dialog>
 
 <dialog class="sheet" id="sheet-arq" aria-labelledby="sheet-arq-h">
-  <div class="sheet__bar"><p class="t-label">03 · Arquitetura</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sheet__bar"><p class="t-label">04 · Arquitetura</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sheet__scroll" tabindex="-1" autofocus><article class="sheet__body build">
-    <h2 id="sheet-arq-h">Do GRU ao HGT final</h2>
-    <h3>Três modelos, um componente de cada vez</h3>
-    <p>Os três modelos têm a mesma estrutura: um codificador GRU por tipo de nó, uma etapa opcional de troca de mensagens e um decodificador GRU por tipo. Cada modelo acrescenta um único componente ao anterior, então a diferença de desempenho é desse componente.</p>
-    <div class="table-wrap" data-say="Matheus: cada coluna acrescenta um componente"><table>
-      <thead><tr><th>Componente</th><th>GRU</th><th>ST-MCAR</th><th>HGT</th></tr></thead>
+    <h2 id="sheet-arq-h">Estrutura do modelo</h2>
+    <h3>Etapas</h3>
+    <p data-say="Giovani: três etapas, em ordem">O modelo tem três etapas. Na primeira, uma rede recorrente do tipo GRU lê as 48&nbsp;horas de histórico de cada nó do grafo e resume essa série. Na segunda, o <span data-k>Heterogeneous Graph Transformer</span> troca informação entre nós vizinhos. Na terceira, outra rede GRU transforma o resultado nas 24&nbsp;horas previstas para cada estação.</p>
+    <p>O grafo tem três tipos de nó: pontos do ERA5, estações do INMET e a estação do IAG-USP. As ligações conectam cada estação aos pontos do ERA5 mais próximos, as estações do INMET à estação do IAG e as estações do INMET entre si. O HGT trata cada tipo de ligação de forma própria, o que permite a uma estação considerar de modo diferente um ponto da reanálise e uma estação vizinha.</p>
+    <h3>Modelos comparados</h3>
+    <p>Para isolar o efeito do grafo, foram construídos três modelos sobre a mesma base. Cada um acrescenta componentes ao anterior, de modo que a diferença de desempenho entre eles pode ser atribuída a esses componentes.</p>
+    <div class="table-wrap" data-say="Matheus: cada coluna acrescenta componentes"><table>
+      <thead><tr><th>Componente</th><th>GRU</th><th>ST-MCAR</th><th>GRU + HGT</th></tr></thead>
       <tbody>
-        <tr><td>Codificador e decodificador GRU por tipo</td><td>sim</td><td>sim</td><td>sim</td></tr>
-        <tr><td>Codificação de tempo relativo (32)</td><td>não</td><td>sim</td><td>sim</td></tr>
-        <tr><td>Codificação de latitude e longitude (32 + 32)</td><td>não</td><td>sim</td><td>sim</td></tr>
-        <tr><td>Remoção MCAR do contexto no treino</td><td>não</td><td>sim</td><td>sim</td></tr>
-        <tr><td>Troca de mensagens heterogênea</td><td>não</td><td>não</td><td>2 camadas</td></tr>
-        <tr><td>ERA5 na previsão das estações</td><td>não</td><td>não</td><td>sim</td></tr>
+        <tr><td>Redes GRU de entrada e de saída</td><td>sim</td><td>sim</td><td>sim</td></tr>
+        <tr><td>Informação de horário e de posição</td><td>não</td><td>sim</td><td>sim</td></tr>
+        <tr><td>Treino com remoção aleatória de dados</td><td>não</td><td>sim</td><td>sim</td></tr>
+        <tr><td>Troca de informação pelo HGT</td><td>não</td><td>não</td><td>sim</td></tr>
+        <tr><td>Uso do ERA5 na previsão</td><td>não</td><td>não</td><td>sim</td></tr>
       </tbody>
     </table></div>
-    <p>No HGT da escolha do modelo, o grafo tem três relações: ERA5→INMET (k = 8), ERA5→IAG (k = 16) e INMET→IAG (k = 4), com 4 cabeças de atenção. A perda é 1 − d, o complemento do índice de concordância, só sobre alvos válidos. AdamW com taxa 2×10⁻⁴ em cosseno, 30 épocas, lotes de 4 instantes, semente 42.</p>
-    <h3>O que o piloto mostrou</h3>
-    <p>Um piloto com 12&nbsp;casos de 2023 revelou três fraquezas: o HGT perdia para a persistência na primeira hora, errava a amplitude do ciclo diurno (3,55&nbsp;°C às 15&nbsp;h) e quatro estações ficavam fora da caixa do ERA5.</p>
-    <h3>Seleção incremental</h3>
-    <p>Seis mudanças testadas uma a uma na validação de 2024. O critério é a média dos RMSE de temperatura e vento divididos pelos da persistência.</p>
-    <div class="table-wrap" data-say="Matheus: s3, s5 e s6 ficaram de fora|André: s4 virou a configuração final" data-dim="tbody tr:nth-child(4), tbody tr:nth-child(6), tbody tr:nth-child(7)" data-circle="tbody tr:nth-child(5)"><table>
-      <thead><tr><th>Passo</th><th>Mudança</th><th>RMSE T</th><th>RMSE vento</th><th>Critério</th><th>Mantido</th></tr></thead>
-      <tbody>
-        <tr><td>s0</td><td>configuração original</td><td>2,223</td><td>1,958</td><td>0,715</td><td>base</td></tr>
-        <tr><td>s1</td><td>ERA5 cobrindo as 8&nbsp;estações, 0,2°</td><td>2,152</td><td>1,954</td><td>0,706</td><td>sim</td></tr>
-        <tr><td>s2</td><td>calendário absoluto</td><td>2,026</td><td>2,003</td><td>0,702</td><td>sim</td></tr>
-        <tr><td>s3</td><td>âncora na última observação</td><td>2,731</td><td>2,090</td><td>0,806</td><td>não</td></tr>
-        <tr><td>s4</td><td>perda MSE padronizada</td><td>2,053</td><td>1,814</td><td><strong>0,662</strong></td><td>sim</td></tr>
-        <tr><td>s5</td><td>relações ERA5↔ERA5 e IAG→INMET</td><td>2,068</td><td>1,820</td><td>0,665</td><td>não</td></tr>
-        <tr><td>s6</td><td>60 épocas</td><td>2,059</td><td>1,819</td><td>0,663</td><td>não</td></tr>
-      </tbody>
-    </table></div>
-    <p data-say="Giovani: capacidade não era o problema">Capacidade não era o gargalo. Os ganhos vieram de informação (a caixa certa do ERA5 e o calendário) e do alinhamento entre a perda e a métrica.</p>
+    <h3>Ajustes após o estudo piloto</h3>
+    <p>Um estudo piloto com 12&nbsp;casos de 2023 indicou três pontos a melhorar: na primeira hora, o modelo era superado pela persistência; a variação de temperatura ao longo do dia era subestimada; e quatro estações ficavam fora da área do ERA5 utilizada.</p>
+    <p data-say="André: três ajustes foram mantidos">Seis ajustes foram então testados, um de cada vez, no período de validação de 2024. Três foram mantidos: ampliar a área do ERA5 para cobrir todas as estações, informar ao modelo a hora do dia e a época do ano, e alinhar a medida de erro usada no treinamento à métrica de avaliação. Aumentar o grafo ou o tempo de treinamento não trouxe ganho.</p>
     <h3>Configuração final</h3>
-    <p>Caixa do ERA5 entre −25,0° e −22,6° de latitude e −47,9° e −45,2° de longitude, grade de 0,2° (156 nós). Seno e cosseno da hora do dia e do dia do ano na entrada. Perda: MSE de cada variável dividido pela sua variância no treino.</p>
-    <p>Arestas do ERA5 para o IAG e para o INMET, do INMET para o IAG e entre estações INMET, com k = 8, e laços de cada nó para si. São 4 camadas HGTConv e <span data-k>2,26 milhões de parâmetros</span>. A previsão final é a média de cinco treinos com sementes diferentes, cada um com cerca de 6&nbsp;horas de GPU.</p>
-    <p>Em cada camada, a chave e a mensagem de cada vizinho dependem do tipo de relação, e a consulta vem do nó que recebe. É isso que deixa uma estação pesar de forma diferente um ponto do ERA5 e outra estação.</p>
+    <p>A versão final usa 156 pontos do ERA5, quatro camadas do HGT e cerca de 2,3 milhões de parâmetros. A previsão é a <span data-k>média de cinco modelos</span> treinados com inicializações diferentes, cada um com cerca de 6&nbsp;horas de treinamento em GPU.</p>
   </article></div>
 </dialog>
 
 <dialog class="sheet" id="sheet-escolha" aria-labelledby="sheet-escolha-h">
-  <div class="sheet__bar"><p class="t-label">04 · Avaliação 1: escolha do modelo</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sheet__bar"><p class="t-label">05 · Avaliação 1</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sheet__scroll" tabindex="-1" autofocus><article class="sheet__body build">
-    <h2 id="sheet-escolha-h">O grafo se justifica entre os modelos de aprendizado</h2>
+    <h2 id="sheet-escolha-h">Contribuição do grafo</h2>
     <h3>Protocolo</h3>
-    <p>GRU, ST-MCAR e HGT foram implementados sobre a mesma base, treinados com o mesmo orçamento e avaliados uma única vez no teste de julho a dezembro de 2024 (733 janelas). Os números foram recalculados dos arquivos de predição congelados.</p>
+    <p>Os três modelos foram implementados sobre a mesma base, treinados com o mesmo orçamento computacional e avaliados uma única vez no período de teste de julho a dezembro de 2024, com 733 previsões.</p>
     <h3>Resultados no IAG-USP</h3>
-    <div class="table-wrap" data-say="Matheus: o HGT tem o menor erro nas quatro variáveis" data-circle="tbody tr:nth-child(3)"><table>
+    <p>A tabela mostra o erro absoluto médio (MAE), a raiz do erro quadrático médio (RMSE) e o índice de concordância (IoA), em que 1 indica concordância perfeita.</p>
+    <div class="table-wrap" data-say="Matheus: menor erro nas quatro variáveis" data-circle="tbody tr:nth-child(3)"><table>
       <thead><tr><th>Variável</th><th>Modelo</th><th>MAE</th><th>RMSE</th><th>IoA</th></tr></thead>
       <tbody>
         <tr><td rowspan="3">Temperatura (°C)</td><td>GRU</td><td>2,21</td><td>3,03</td><td>0,893</td></tr>
         <tr><td>ST-MCAR</td><td>2,13</td><td>2,93</td><td>0,900</td></tr>
-        <tr><td>HGT</td><td><strong>1,91</strong></td><td><strong>2,58</strong></td><td><strong>0,921</strong></td></tr>
+        <tr><td>GRU + HGT</td><td><strong>1,91</strong></td><td><strong>2,58</strong></td><td><strong>0,921</strong></td></tr>
         <tr><td rowspan="3">Ponto de orvalho (°C)</td><td>GRU</td><td>1,53</td><td>2,08</td><td>0,917</td></tr>
         <tr><td>ST-MCAR</td><td>1,57</td><td>2,12</td><td>0,916</td></tr>
-        <tr><td>HGT</td><td><strong>1,36</strong></td><td><strong>1,87</strong></td><td><strong>0,938</strong></td></tr>
-        <tr><td rowspan="3">Vento u (m/s)</td><td>GRU</td><td>0,76</td><td>1,05</td><td>0,740</td></tr>
+        <tr><td>GRU + HGT</td><td><strong>1,36</strong></td><td><strong>1,87</strong></td><td><strong>0,938</strong></td></tr>
+        <tr><td rowspan="3">Vento leste-oeste (m/s)</td><td>GRU</td><td>0,76</td><td>1,05</td><td>0,740</td></tr>
         <tr><td>ST-MCAR</td><td>0,75</td><td>1,03</td><td>0,758</td></tr>
-        <tr><td>HGT</td><td><strong>0,69</strong></td><td><strong>0,95</strong></td><td><strong>0,799</strong></td></tr>
-        <tr><td rowspan="3">Vento v (m/s)</td><td>GRU</td><td>0,82</td><td>1,17</td><td>0,734</td></tr>
+        <tr><td>GRU + HGT</td><td><strong>0,69</strong></td><td><strong>0,95</strong></td><td><strong>0,799</strong></td></tr>
+        <tr><td rowspan="3">Vento norte-sul (m/s)</td><td>GRU</td><td>0,82</td><td>1,17</td><td>0,734</td></tr>
         <tr><td>ST-MCAR</td><td>0,81</td><td>1,14</td><td>0,744</td></tr>
-        <tr><td>HGT</td><td><strong>0,74</strong></td><td><strong>1,05</strong></td><td><strong>0,790</strong></td></tr>
+        <tr><td>GRU + HGT</td><td><strong>0,74</strong></td><td><strong>1,05</strong></td><td><strong>0,790</strong></td></tr>
       </tbody>
     </table></div>
-    <p>O HGT reduz o MAE da temperatura frente ao GRU nas oito estações, de 3,9% (A755) a 13,7% (IAG e A728). Agregando as oito, o RMSE de temperatura <span data-k>cai 10,6%</span>, com intervalo de 95% entre −12,5% e −8,6% por bootstrap de blocos de 7&nbsp;dias. No vento vetorial, a diferença é de −0,4%: empate.</p>
-    <h3>Robustez a lacunas</h3>
-    <p>Com os modelos congelados, parte dos instantes do contexto do IAG e do INMET foi removida na inferência, com o ERA5 intacto. As taxas (0, 10 e 30%) e as sementes das máscaras foram definidas antes. O GRU, nunca exposto a ausências no treino, passou de <span data-k>2,21&nbsp;°C para cerca de 3,2&nbsp;°C</span> a 30% de remoção. O ST-MCAR piorou poucos por cento, e o HGT ficou praticamente igual.</p>
+    <p>Em relação ao GRU, o modelo com grafo reduziu o erro absoluto médio de temperatura nas oito estações, entre 3,9% (A755) e 13,7% (IAG e A728). Considerando todas as estações, o RMSE de temperatura <span data-k>caiu 10,6%</span>, com intervalo de confiança de 95% entre 8,6% e 12,5%. No vento, a diferença foi de 0,4%, o que configura empate.</p>
+    <h3>Robustez à falta de dados</h3>
+    <p>Com os modelos já treinados, parte do histórico das estações do IAG e do INMET foi removida na entrada, mantendo o ERA5 completo. Com 30% dos dados removidos, o erro do GRU, que não foi treinado com dados faltantes, passou de <span data-k>2,21&nbsp;°C para cerca de 3,2&nbsp;°C</span>. O ST-MCAR piorou poucos pontos percentuais, e o modelo com grafo praticamente não se alterou.</p>
     <h3>Discussão</h3>
-    <p>Só o GRU não treinou com remoção de dados, então a robustez frente a ele mistura grafo e aumento de dados. O contraste que isola o grafo é HGT contra ST-MCAR. E o HGT é o único que usa o ERA5, que não foi perturbado. A insensibilidade quase total indica que, na temperatura, ele se apoia mais no ERA5 que no histórico das estações, o que a avaliação 2 confirmou por ablação.</p>
-    <p data-say="Giovani: o limite fica registrado">Limite: um único treino por modelo, e esse semestre de teste não é cego no conjunto do trabalho, porque serviu depois de validação para a arquitetura final.</p>
+    <p>Como o GRU não foi treinado com remoção de dados, a comparação com ele mistura dois efeitos: o do grafo e o do treino com lacunas. A comparação que isola o grafo é feita com o ST-MCAR. Além disso, apenas o modelo com grafo usa o ERA5, que não foi alterado no teste. A estabilidade observada indica que, para a temperatura, o modelo depende mais do ERA5 do que do histórico das estações, o que foi confirmado na Avaliação 2.</p>
+    <p data-say="Giovani: limitação registrada">Como limitação, cada modelo foi treinado uma única vez, e esse período de teste foi usado depois na validação da configuração final.</p>
   </article></div>
 </dialog>
 
 <dialog class="sheet" id="sheet-fisicos" aria-labelledby="sheet-fisicos-h">
-  <div class="sheet__bar"><p class="t-label">05 · Avaliação 2: sistemas físicos</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sheet__bar"><p class="t-label">06 · Avaliação 2</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sheet__scroll" tabindex="-1" autofocus><article class="sheet__body build">
-    <h2 id="sheet-fisicos-h">O que o HGT acrescenta a previsões físicas corrigidas</h2>
-    <h3>O piloto que mudou a pergunta</h3>
-    <p data-say="Giovani: foi aqui que a pergunta mudou|André: e o MOS entrou no protocolo">Em 12&nbsp;casos de 2023, contra sistemas brutos, o HGT teve o menor erro de vento (1,89&nbsp;m/s contra 2,61 do Pangu-Weather e 3,51 do WRF). A vantagem vinha de viés de representatividade: os dois superestimavam a velocidade na estação em 0,8 e 1,8&nbsp;m/s. Com MOS linear, o erro deles caiu abaixo do HGT. A pergunta passou a ser o que o HGT acrescenta a previsões físicas pós-processadas.</p>
-    <h3>Os sistemas de referência</h3>
-    <p>WRF 4.6.1 em três domínios aninhados de 9, 3 e 1&nbsp;km centrados no IAG, 100×100 pontos e 45 níveis, partindo do ERA5 seis horas antes. Os 64&nbsp;casos rodaram no Google Colab; duas execuções do mesmo caso foram idênticas bit a bit.</p>
-    <p>Pangu-Weather com pesos pré-treinados (ai-models 0.7.4), em CPU com 8 threads. Ele avança em passos de 6&nbsp;horas, então só produz t₀, t₀+6, t₀+12 e t₀+18&nbsp;h: o subconjunto comum da comparação.</p>
-    <p>O MOS primário é uma regressão Ô = a + bP por estação e variável, ajustada nos 12&nbsp;casos do piloto. Referências sem custo: persistência, persistência do dia anterior e climatologia.</p>
+    <h2 id="sheet-fisicos-h">Comparação com WRF e Pangu-Weather</h2>
+    <h3>Estudo piloto</h3>
+    <p data-say="Giovani: o piloto orientou o protocolo|André: e a correção MOS foi incluída">Em 12&nbsp;casos de 2023, comparado aos sistemas sem correção, o modelo proposto teve o menor erro de vento: 1,89&nbsp;m/s, contra 2,61&nbsp;m/s do Pangu-Weather e 3,51&nbsp;m/s do WRF. Essa vantagem decorria principalmente de um viés local, pois os dois sistemas superestimavam a velocidade do vento na estação. Após a correção por MOS, o erro de ambos ficou abaixo do erro do modelo proposto. A partir disso, a avaliação passou a comparar o modelo com as previsões físicas já corrigidas.</p>
+    <h3>Sistemas de referência</h3>
+    <p>O WRF foi configurado com três grades aninhadas, de 9, 3 e 1&nbsp;km, centradas no IAG e iniciadas a partir do ERA5. Os 64&nbsp;casos foram executados no Google Colab.</p>
+    <p>O Pangu-Weather foi usado com os pesos originais, em CPU. Como ele produz previsões a cada 6&nbsp;horas, a comparação considera apenas os horários comuns aos três sistemas.</p>
+    <p>A correção MOS é uma regressão linear ajustada para cada estação e variável nos 12&nbsp;casos do piloto. Também foram usadas referências sem custo computacional: a persistência, a persistência do dia anterior e a climatologia.</p>
     <h3>Plano de análise</h3>
-    <p>Plano, lista de 64&nbsp;casos e modelos congelados antes de qualquer previsão em 2025; verificação executada uma vez. Bootstrap de 10.000 reamostragens de casos, permutação pareada e correção de Holm. Uma diferença é relevante com p de Holm &lt; 0,05, efeito &gt; 10% e o mesmo sinal em pelo menos três das quatro estações do ano.</p>
-    <div class="table-wrap" data-say="Matheus: 10.000 reamostragens em cada teste" data-circle="tbody tr:first-child"><table>
-      <thead><tr><th>Comparação</th><th>Δ relativo (IC 95%)</th><th>p Holm</th><th>Veredito</th></tr></thead>
+    <p>O plano de análise, a lista dos 64&nbsp;casos e os modelos foram definidos antes de qualquer previsão de 2025, e a verificação foi executada uma única vez. Uma diferença foi considerada relevante quando estatisticamente significativa, maior que 10% e consistente em pelo menos três das quatro estações do ano.</p>
+    <p>Na tabela, valores negativos indicam erro menor do modelo proposto.</p>
+    <div class="table-wrap" data-say="Matheus: comparações definidas antes" data-circle="tbody tr:nth-child(5)"><table>
+      <thead><tr><th>Variável</th><th>Comparação</th><th>Diferença no erro</th><th>Resultado</th></tr></thead>
       <tbody>
-        <tr><td>T, HGT – Pangu com MOS</td><td>+15,9% (+7,2; +24,9)</td><td>0,003</td><td>relevante (Pangu)</td></tr>
-        <tr><td>vento, HGT – Pangu com MOS</td><td>−7,4% (−11,3; −3,4)</td><td>0,002</td><td>inconclusivo</td></tr>
-        <tr><td>T, HGT – WRF com MOS</td><td>−2,2% (−10,8; +7,0)</td><td>0,64</td><td>inconclusivo</td></tr>
-        <tr><td>vento, HGT – WRF com MOS</td><td>−6,4% (−10,2; −2,6)</td><td>0,003</td><td>inconclusivo</td></tr>
-        <tr><td>T, HGT – persistência</td><td>−54,1% (−62,2; −45,9)</td><td>&lt;0,001</td><td>relevante (HGT)</td></tr>
-        <tr><td>vento, HGT – persistência</td><td>−20,6% (−27,6; −13,2)</td><td>&lt;0,001</td><td>relevante (HGT)</td></tr>
-        <tr><td>T, HGT – sem observações</td><td>+2,3% (−0,1; +4,8)</td><td>0,066</td><td>prat. equivalente</td></tr>
-        <tr><td>vento, HGT – sem observações</td><td>−6,3% (−8,5; −4,0)</td><td>&lt;0,001</td><td>prat. equivalente</td></tr>
+        <tr><td>Temperatura</td><td>Pangu-Weather com MOS</td><td>+15,9%</td><td>Pangu-Weather melhor</td></tr>
+        <tr><td>Vento</td><td>Pangu-Weather com MOS</td><td>−7,4%</td><td>inconclusivo</td></tr>
+        <tr><td>Temperatura</td><td>WRF com MOS</td><td>−2,2%</td><td>inconclusivo</td></tr>
+        <tr><td>Vento</td><td>WRF com MOS</td><td>−6,4%</td><td>inconclusivo</td></tr>
+        <tr><td>Temperatura</td><td>Persistência</td><td>−54,1%</td><td>modelo proposto melhor</td></tr>
+        <tr><td>Vento</td><td>Persistência</td><td>−20,6%</td><td>modelo proposto melhor</td></tr>
+        <tr><td>Temperatura</td><td>Mesmo modelo sem observações locais</td><td>+2,3%</td><td>equivalente</td></tr>
+        <tr><td>Vento</td><td>Mesmo modelo sem observações locais</td><td>−6,3%</td><td>equivalente</td></tr>
       </tbody>
     </table></div>
     <h3>Discussão</h3>
-    <p>Na temperatura, o Pangu-Weather com MOS é relevantemente melhor em todas as estações do ano, e o HGT empata com o WRF corrigido. O erro do HGT se concentra à tarde, entre t₀+15 e t₀+21&nbsp;h, porque o treino por MSE suaviza a amplitude diurna.</p>
-    <p>No vento, o HGT é 6 a 7% melhor que os sistemas corrigidos, abaixo da margem de 10%. Essa vantagem depende do MOS ajustado em só 12&nbsp;casos: com o MOS ajustado por validação cruzada nos 64&nbsp;casos, a diferença <span data-k>se inverte para +18,5%</span> contra o Pangu-Weather. O MOS híbrido, que também recebe a última observação, supera o HGT nas duas variáveis.</p>
-    <p>A ablação sem observações locais mostra que elas respondem por cerca de 6% do erro de vento e por nada na temperatura. <span data-k>A precisão do HGT vem sobretudo do ERA5.</span></p>
+    <p>Na temperatura, o Pangu-Weather corrigido foi superior em todas as estações do ano, e o modelo proposto ficou equivalente ao WRF corrigido. O erro do modelo se concentra à tarde, entre 15 e 21&nbsp;horas após o início da previsão, porque o treinamento tende a suavizar os picos de temperatura.</p>
+    <p>No vento, o modelo proposto foi de 6% a 7% melhor que os sistemas corrigidos, abaixo da margem de 10%. Essa vantagem depende de a correção MOS ter sido ajustada em apenas 12&nbsp;casos: quando ela é ajustada com os 64&nbsp;casos, o erro de vento do modelo proposto passa a ser <span data-k>18,5% maior</span> que o do Pangu-Weather corrigido. Uma correção que também usa a última observação supera o modelo proposto nas duas variáveis.</p>
+    <p>O teste sem observações locais mostra que elas respondem por cerca de 6% do desempenho no vento e não alteram a temperatura. A maior parte da precisão do modelo vem do <span data-k>ERA5</span>.</p>
   </article></div>
 </dialog>
 
 <dialog class="sheet" id="sheet-continuo" aria-labelledby="sheet-continuo-h">
-  <div class="sheet__bar"><p class="t-label">06 · Avaliação 3: atualização contínua</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sheet__bar"><p class="t-label">07 · Avaliação 3</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sheet__scroll" tabindex="-1" autofocus><article class="sheet__body build">
-    <h2 id="sheet-continuo-h">Manter o modelo preciso custa pouco</h2>
-    <h3>Desenho</h3>
-    <p>Um modelo-base com a configuração final, treinado em 2020 a 2022. A cada passo entra um ano novo, e cada estratégia produz um modelo atualizado. O plano foi registrado no OSF antes da leitura de 2025, com 2024 como desenvolvimento, 2025 como teste confirmatório e janeiro a setembro de 2026 como replicação.</p>
-    <div class="table-wrap" data-say="André: o A4 é a nossa recomendação" data-circle="tbody tr:nth-child(5)"><table>
-      <thead><tr><th>Braço</th><th>Estratégia</th><th>O que faz</th></tr></thead>
+    <h2 id="sheet-continuo-h">Viabilidade de manutenção do modelo</h2>
+    <h3>Desenho do experimento</h3>
+    <p>Um modelo-base com a configuração final foi treinado com dados de 2020 a 2022. A cada ano seguinte, os novos dados foram incorporados por diferentes estratégias, e cada uma produziu um modelo atualizado. O plano foi registrado antes da leitura dos dados de 2025: o ano de 2024 serviu para desenvolvimento, 2025 como teste principal e janeiro a setembro de 2026 como replicação.</p>
+    <div class="table-wrap" data-say="André: o A4 é a estratégia recomendada" data-circle="tbody tr:nth-child(5)"><table>
+      <thead><tr><th>Braço</th><th>Estratégia</th><th>Descrição</th></tr></thead>
       <tbody>
-        <tr><td>A0</td><td>Congelado</td><td>usa o modelo-base sem atualizar</td></tr>
-        <tr><td>A1</td><td>Retreino cumulativo</td><td>retreina do zero com todos os anos</td></tr>
-        <tr><td>A2</td><td>Retreino em janela</td><td>retreina só com os três últimos anos</td></tr>
-        <tr><td>A3</td><td>Ajuste fino ingênuo</td><td>continua o treino só com o ano novo</td></tr>
-        <tr><td>A4</td><td>Ajuste fino com replay</td><td>ano novo misturado a uma amostra dos anteriores</td></tr>
-        <tr><td>A5</td><td>EWC</td><td>penaliza mudar pesos importantes para o passado</td></tr>
-        <tr><td>A6</td><td>Shrink and perturb</td><td>retreina a partir dos pesos encolhidos e perturbados</td></tr>
-        <tr><td>A7</td><td>WiSE-FT</td><td>ajuste fino e interpolação com os pesos anteriores</td></tr>
-        <tr><td>A8</td><td>LoRA</td><td>ajusta adaptadores de baixo posto</td></tr>
+        <tr><td>A0</td><td>Congelado</td><td>mantém o modelo-base sem atualização</td></tr>
+        <tr><td>A1</td><td>Retreino cumulativo</td><td>treina novamente desde o início com todos os anos</td></tr>
+        <tr><td>A2</td><td>Retreino em janela</td><td>treina novamente apenas com os três últimos anos</td></tr>
+        <tr><td>A3</td><td>Ajuste fino simples</td><td>continua o treino apenas com o ano novo</td></tr>
+        <tr><td>A4</td><td>Ajuste fino com replay</td><td>continua o treino com o ano novo e uma amostra dos anteriores</td></tr>
+        <tr><td>A5</td><td>EWC</td><td>limita mudanças nos pesos mais importantes para os anos anteriores</td></tr>
+        <tr><td>A6</td><td>Shrink and perturb</td><td>retreina a partir dos pesos anteriores reduzidos e com ruído</td></tr>
+        <tr><td>A7</td><td>WiSE-FT</td><td>faz o ajuste fino e combina o resultado com os pesos anteriores</td></tr>
+        <tr><td>A8</td><td>LoRA</td><td>ajusta apenas pequenos módulos adicionais</td></tr>
         <tr><td>A9</td><td>Recalibração linear</td><td>mantém o A0 e recalibra a saída</td></tr>
-        <tr><td>A10</td><td>Correção diária de viés</td><td>mantém o A0 e corrige o viés com média móvel</td></tr>
+        <tr><td>A10</td><td>Correção diária de viés</td><td>mantém o A0 e corrige o viés com uma média móvel</td></tr>
       </tbody>
     </table></div>
-    <p>O desfecho é ℒ = ½(MSE<sub>T</sub>/σ²<sub>T</sub> + MSE<sub>V</sub>/σ²<sub>V</sub>), com as variâncias da persistência de 24&nbsp;h em 2020 a 2022. A0, A1, A3 e A4 têm 20 sementes; os demais, 5. Intervalos por bootstrap hierárquico pareado, que reamostra sementes e blocos de 7&nbsp;dias, com Holm nas quatro hipóteses.</p>
+    <p>O desempenho foi medido por um erro combinado de temperatura e vento, normalizado pelo erro da persistência. As estratégias principais foram treinadas com 20 inicializações diferentes, e as demais com 5, para considerar a variação entre treinamentos.</p>
     <h3>Hipóteses</h3>
-    <div class="table-wrap" data-say="Matheus: em negrito, o ano confirmatório"><table>
+    <p>Na tabela, valores negativos indicam erro menor da primeira estratégia citada.</p>
+    <div class="table-wrap" data-say="Matheus: em negrito, o ano de teste principal"><table>
       <thead><tr><th>Hipótese</th><th>2024</th><th>2025</th><th>2026</th></tr></thead>
       <tbody>
-        <tr><td>H1, A1 contra A0</td><td>−10,5%</td><td><strong>−24,4%</strong></td><td>−20,3%</td></tr>
-        <tr><td>H2, A4 contra A1 (margem 4%)</td><td>+5,3%</td><td><strong>+0,4%</strong></td><td>+1,1%</td></tr>
-        <tr><td>H3, A4 contra A3</td><td>−3,7%</td><td>−0,9%</td><td>−2,6%</td></tr>
-        <tr><td>H4, A4 contra A10</td><td>+5,6%</td><td><strong>−13,7%</strong></td><td>−13,8%</td></tr>
+        <tr><td>H1: retreinar (A1) supera o modelo congelado (A0)</td><td>−10,5%</td><td><strong>−24,4%</strong></td><td>−20,3%</td></tr>
+        <tr><td>H2: o replay (A4) equivale ao retreino (A1), com margem de 4%</td><td>+5,3%</td><td><strong>+0,4%</strong></td><td>+1,1%</td></tr>
+        <tr><td>H3: o replay (A4) supera o ajuste fino simples (A3)</td><td>−3,7%</td><td>−0,9%</td><td>−2,6%</td></tr>
+        <tr><td>H4: o replay (A4) supera a correção de viés (A10)</td><td>+5,6%</td><td><strong>−13,7%</strong></td><td>−13,8%</td></tr>
       </tbody>
     </table></div>
     <h3>Discussão</h3>
-    <p>Toda estratégia que treina a rede supera de longe o modelo congelado e as correções só de saída. As cadeias treinadas só com o ano novo (A3, A5, A7, A8) chegam perto do retreino, mas pioram a temperatura e esquecem: a perda de retenção fica 21 a 25% pior que a do congelado. O replay elimina quase todo esse esquecimento.</p>
-    <p>Um ajuste fino com replay levou <span data-k>cerca de 1,0 hora de GPU</span> por semente, contra <span data-k>7,5&nbsp;horas</span> do retreino cumulativo.</p>
-    <p>Em 2024 o quadro era outro: a correção de viés foi o melhor braço. A decomposição do MSE explica a virada. A mudança entre 2023 e 2025 está na correlação e na amplitude das previsões, que uma correção de saída não alcança. Foi a segunda vez que uma conclusão preliminar se inverteu sob um teste mais rigoroso, e a separação entre desenvolvimento e confirmação evitou uma recomendação errada.</p>
+    <p>Todas as estratégias que treinam a rede superaram com folga o modelo congelado e as correções aplicadas apenas à saída. As que treinam somente com o ano novo (A3, A5, A7 e A8) ficaram próximas do retreino, mas pioraram na temperatura e perderam desempenho nos anos anteriores. O replay eliminou quase toda essa perda.</p>
+    <p>O ajuste fino com replay levou <span data-k>cerca de 1 hora de GPU</span> por treinamento, contra <span data-k>7,5&nbsp;horas</span> do retreino completo.</p>
+    <p>Em 2024, a correção de viés havia sido a melhor estratégia. A análise do erro mostra que a mudança entre 2023 e 2025 afetou a correlação e a amplitude das previsões, o que uma correção aplicada só à saída não consegue compensar. A separação entre desenvolvimento e teste evitou que esse resultado preliminar levasse a uma recomendação incorreta.</p>
   </article></div>
 </dialog>
 
 <dialog class="sheet" id="sheet-conclusoes" aria-labelledby="sheet-conclusoes-h">
-  <div class="sheet__bar"><p class="t-label">07 · Conclusões e limitações</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sheet__bar"><p class="t-label">08 · Conclusões</p><button class="sheet__close" type="button" data-close aria-label="Fechar o detalhamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sheet__scroll" tabindex="-1" autofocus><article class="sheet__body build">
-    <h2 id="sheet-conclusoes-h">O que o trabalho conclui e onde ele para</h2>
+    <h2 id="sheet-conclusoes-h">Conclusões e limitações</h2>
     <h3>Conclusões</h3>
-    <ol data-say="André: três respostas para as três perguntas">
-      <li>Com as mesmas entradas e o mesmo treino, o HGT reduziu o RMSE de temperatura em 10,6% frente ao GRU e em 9,0% frente ao ST-MCAR, e seu erro não mudou sem 30% do contexto.</li>
-      <li>Em custo, a economia é de quatro a cinco ordens de grandeza. Em precisão, o HGT reduziu o erro da persistência em 54% na temperatura e 21% no vento, mas ficou 15,9% atrás do Pangu-Weather corrigido na temperatura.</li>
-      <li>O modelo congelado perdeu 10 pontos de habilidade em dois anos, e o ajuste fino anual com replay empatou com o retreino em 2025 e em 2026.</li>
+    <ol data-say="André: uma conclusão por avaliação">
+      <li>Com as mesmas entradas e o mesmo treinamento, o modelo com grafo reduziu o erro de temperatura em 10,6% em relação ao GRU e em 9,0% em relação ao ST-MCAR, e manteve o desempenho sem 30% dos dados das estações.</li>
+      <li>O custo de execução foi de quatro a cinco ordens de grandeza menor que o dos sistemas físicos. O modelo reduziu o erro da persistência em 54% na temperatura e em 21% no vento, e ficou 15,9% atrás do Pangu-Weather corrigido na temperatura.</li>
+      <li>Sem atualização, o modelo perdeu 10 pontos percentuais de desempenho em dois anos. O ajuste fino anual com replay teve resultado equivalente ao retreino completo em 2025 e em 2026, com um sétimo do custo.</li>
     </ol>
-    <p>A hipótese inicial era que a fusão de reanálise e estações tornaria o HGT competitivo com os sistemas físicos. <span data-k>Isso só se verificou contra sistemas brutos.</span> O trabalho reporta esse resultado negativo com o mesmo cuidado que os positivos, porque ele delimita o uso do modelo.</p>
+    <p>A hipótese inicial era que a combinação de reanálise e estações tornaria o modelo competitivo com os sistemas físicos. Isso se confirmou em relação aos sistemas sem correção, mas não, na temperatura, em relação aos sistemas corrigidos por MOS. Esse resultado delimita os cenários em que o modelo é mais indicado: <span data-k>quando não há previsões globais disponíveis ou a capacidade computacional é restrita</span>.</p>
     <h3>Limitações</h3>
-    <ul data-say="Giovani: sete limitações">
-      <li>Uma região, oito estações e uma família de arquitetura.</li>
-      <li>A escolha do modelo usou um treino por modelo, e seu teste não é cego no conjunto do trabalho.</li>
-      <li>A temperatura do IAG é observada sobretudo de dia, e a estação fica fora do campus.</li>
-      <li>O MOS primário foi ajustado em 12&nbsp;casos, o que favorece o HGT no vento.</li>
-      <li>As previsões são retrospectivas: Pangu-Weather e WRF partem do ERA5, e o HGT também usa o ERA5, publicado com dias de atraso.</li>
-      <li>O WRF rodou com um processo MPI, e o tempo do Pangu-Weather inclui paginação.</li>
-      <li>A atualização contínua tem três passos, e a replicação de 2026 é parcial.</li>
+    <ul data-say="Giovani: limitações do estudo">
+      <li>O estudo cobre uma região, oito estações e uma família de arquiteturas.</li>
+      <li>Na Avaliação 1, cada modelo foi treinado uma única vez, e o período de teste foi usado depois na validação.</li>
+      <li>A temperatura do IAG é medida principalmente durante o dia, e a estação fica fora do campus.</li>
+      <li>A correção MOS principal foi ajustada com apenas 12&nbsp;casos, o que favorece o modelo proposto no vento.</li>
+      <li>As previsões são retrospectivas: todos os sistemas partem do ERA5, que é publicado com alguns dias de atraso.</li>
+      <li>O WRF foi executado com paralelismo limitado, e o tempo do Pangu-Weather inclui o uso de memória virtual.</li>
+      <li>A atualização contínua cobre três anos, e a replicação de 2026 é parcial.</li>
     </ul>
     <h3>Próximos passos</h3>
     <ul>
-      <li>Usar a saída do Pangu-Weather como entrada do grafo, em vez de concorrer com ela.</li>
-      <li>Somar à previsão um resíduo sobre a última observação, com peso que cai com a antecedência.</li>
-      <li>Acrescentar nuvens, radiação e pressão ao nível do mar, e uma perda que não suavize os extremos.</li>
-      <li>Testar só fontes de baixa latência, para aproximar o experimento da operação real.</li>
+      <li>Usar a previsão do Pangu-Weather como entrada do modelo, em vez de tratá-la como concorrente.</li>
+      <li>Combinar a previsão com a última observação, com peso decrescente ao longo do horizonte.</li>
+      <li>Incluir nebulosidade, radiação e pressão atmosférica, e usar uma medida de erro que preserve os extremos.</li>
+      <li>Testar apenas fontes de dados disponíveis em tempo real, para aproximar o experimento da operação.</li>
     </ul>
   </article></div>
 </dialog>
-
 
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>

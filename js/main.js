@@ -103,6 +103,6 @@ safe('particles', () => {
   };
   const p = startParticles($('#particles'), data, { reduced, labels: $('#flow-labels'), area });
   const tabs = $$('[data-shape]'), note = $('[data-shape-note]');
-  const NOTES = ['No GRU, cada estação só usa o próprio histórico, e o ERA5 para nos codificadores.', 'No HGT, a saída de cada estação mistura as cores das fontes que a alcançaram.'];
+  const NOTES = ['Sem o grafo, cada estação usa apenas o próprio histórico, e o ERA5 não chega à previsão.', 'Com o HGT, a previsão de cada estação combina as cores das fontes que a alcançaram.'];
   tabs.forEach(t => t.addEventListener('click', () => { tabs.forEach(x => x.setAttribute('aria-selected', x === t)); p.setShape(+t.dataset.shape); note.textContent = NOTES[+t.dataset.shape]; }));
 });

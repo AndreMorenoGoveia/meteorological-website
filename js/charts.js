@@ -29,9 +29,9 @@ const pressed = (buttons, fn) => buttons.forEach(btn => btn.addEventListener('cl
 export function costRace(node, button, reduced) {
   const HGT = 0.138;
   const rows = [
-    { name: 'HGT', note: 'CPU, 8 threads', s: HGT, c: C.hgt },
+    { name: 'GRU\u00a0+\u00a0HGT', note: 'CPU, 8 threads', s: HGT, c: C.hgt },
     { name: 'Pangu-Weather', note: 'CPU, 8 threads', s: 19.5 * 60, c: C.pangu },
-    { name: 'WRF', note: '1 processo MPI, 4 threads', s: 4.98 * 3600, c: C.wrf },
+    { name: 'WRF', note: 'CPU, 4 threads', s: 4.98 * 3600, c: C.wrf },
   ];
   const END = rows[2].s;
   const label = s => s < 60 ? `${fmt(s, s < 1 ? 2 : 1)} s` : s < 3600 ? `${fmt(s / 60, 1)} min` : `${fmt(s / 3600, 2)} h`;
@@ -54,7 +54,7 @@ export function costRace(node, button, reduced) {
   });
   const tally = h('div', 'race__tally', node);
   const tn = h('p', 'race__tally-n', tally, int(END / HGT));
-  h('p', 'race__tally-k', tally, 'previsões do HGT no tempo de uma previsão do WRF');
+  h('p', 'race__tally-k', tally, 'previsões do modelo proposto no tempo de uma previsão do WRF');
 
   const full = () => { R.forEach(r => { r.fill.style.width = '100%'; r.val.textContent = label(r.s); r.row.classList.add('done'); }); clk.textContent = clock(END); spd.textContent = '×8.192'; tn.textContent = int(END / HGT); };
   full();
@@ -213,7 +213,7 @@ export function mapAndWindow(mapNode, seriesNode, data) {
       const i = Math.max(0, Math.min(71, Math.round((px - m.l) / (W - m.l - m.r) * 71)));
       cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('opacity', 0.3);
       const hrs = i - 48, t = v[i];
-      tipS.show(`<b>${hrs < 0 ? `t_φ ${hrs} h` : `t_φ + ${hrs} h`}</b> · ${t == null ? 'ausente: máscara falsa' : fmt(t, 1) + ' °C'}`, X(i) * r.width / W, (t == null ? H - m.b : Y(t)) * r.height / H);
+      tipS.show(`<b>${hrs < 0 ? `${-hrs} h antes da previsão` : `${hrs} h à frente`}</b> · ${t == null ? 'sem observação' : fmt(t, 1) + ' °C'}`, X(i) * r.width / W, (t == null ? H - m.b : Y(t)) * r.height / H);
     });
     hitR.addEventListener('pointerleave', () => { tipS.hide(); cross.setAttribute('opacity', 0); });
   }
@@ -229,7 +229,7 @@ export function modelChoice(node, buttons) {
     { k: 'Vento u', ioa: { gru: 0.740, st: 0.758, hgt: 0.799 }, drop: { gru: 0.07, st: 0.015, hgt: 0 } },
     { k: 'Vento v', ioa: { gru: 0.734, st: 0.744, hgt: 0.790 }, drop: { gru: 0.15, st: 0.034, hgt: 0 } },
   ];
-  const models = [['gru', 'GRU', C.gru], ['st', 'ST-MCAR', C.st], ['hgt', 'HGT', C.hgt]];
+  const models = [['gru', 'GRU', C.gru], ['st', 'ST-MCAR', C.st], ['hgt', 'GRU\u00a0+\u00a0HGT', C.hgt]];
   node.classList.add('mults');
   const key = h('p', 't-label mults__k', node);
   const grid = h('div', 'mults__grid', node);
@@ -248,7 +248,7 @@ export function modelChoice(node, buttons) {
   }
   // agreement is drawn from 0.6, where the weakest model sits; what is kept, from 0 to 100%
   const set = mode => {
-    key.textContent = mode === 'ioa' ? 'Índice de concordância de Willmott no IAG-USP, teste de jul. a dez. de 2024 (1 = perfeito)' : 'Desempenho mantido com 30% do contexto removido (100% = nada mudou)';
+    key.textContent = mode === 'ioa' ? 'Índice de concordância no IAG-USP, teste de jul. a dez. de 2024 (1 = perfeito)' : 'Desempenho mantido com 30% do contexto removido (100% = nada mudou)';
     node.dataset.mode = mode;
     bars.forEach(x => {
       const w = mode === 'ioa' ? (x.ioa - 0.6) / 0.4 : x.kept;
@@ -265,8 +265,8 @@ export function pareto(node, buttons) {
   const tip = tooltip(node);
   const P0 = { t: 3.844, w: 2.253 }; // persistence RMSE, the zero of skill
   const P = [
-    { n: 'HGT', s: 0.138, t: 1.832, w: 1.760, c: C.hgt, fill: true, shape: 'c', big: true },
-    { n: 'HGT sem observações', s: 0.138, t: 1.794, w: 1.915, c: C.hgt, fill: false, shape: 'd' },
+    { n: 'GRU\u00a0+\u00a0HGT', s: 0.138, t: 1.832, w: 1.760, c: C.hgt, fill: true, shape: 'c', big: true },
+    { n: 'GRU\u00a0+\u00a0HGT sem observações', s: 0.138, t: 1.794, w: 1.915, c: C.hgt, fill: false, shape: 'd' },
     { n: 'Pangu bruto', s: 1170, t: 1.617, w: 2.029, c: C.pangu, fill: false, shape: 'c' },
     { n: 'Pangu + MOS', s: 1170, t: 1.530, w: 1.904, c: C.pangu, fill: true, shape: 'c' },
     { n: 'Pangu + MOS híbrido', s: 1170, t: 1.409, w: 1.591, c: C.pangu, fill: true, shape: 's' },
@@ -304,8 +304,8 @@ export function pareto(node, buttons) {
       if (p.shape === 's') el('rect', { x: -r, y: -r, width: r * 2, height: r * 2, rx: 2, ...attrs }, g);
       else if (p.shape === 'd') el('rect', { x: -r * .8, y: -r * .8, width: r * 1.6, height: r * 1.6, transform: 'rotate(45)', ...attrs }, g);
       else el('circle', { r, ...attrs }, g);
-      const x = X(p.s), leftSide = x > W * 0.62 || p.n === 'HGT';
-      const quiet = W < 560 && !['HGT', 'Pangu + MOS', 'WRF + MOS', 'Persistência'].includes(p.n);
+      const x = X(p.s), leftSide = x > W * 0.62 || p.n === 'GRU\u00a0+\u00a0HGT';
+      const quiet = W < 560 && !['GRU\u00a0+\u00a0HGT', 'Pangu + MOS', 'WRF + MOS', 'Persistência'].includes(p.n);
       const lab = el('text', { x: leftSide ? -14 : 12, y: 4, 'text-anchor': leftSide ? 'end' : 'start', 'font-size': 12.5, 'font-weight': p.big ? 600 : 400 }, g); lab.textContent = quiet ? '' : p.n;
       g.addEventListener('pointerenter', () => { const r = node.getBoundingClientRect(), b = g.getBoundingClientRect(); tip.show(`<b>${p.n}</b><br>habilidade ${fmt(skill(p, key), 1)}% · ${p.s ? int(perHour(p.s)) + ' previsões por hora' : 'sem custo'}`, b.left - r.left + b.width / 2, b.top - r.top); });
       g.addEventListener('pointerleave', () => tip.hide());
@@ -377,7 +377,7 @@ export function strategies(node, buttons) {
   // bars diverge from zero: right is a gain over the frozen model, left a loss
   const set = metric => {
     const i = metric === 'L' ? 2 : 3;
-    k.textContent = metric === 'L' ? 'Redução da perda em 2025 frente ao modelo congelado (%)' : 'Memória de 2020 a 2023 frente ao modelo congelado (%): à esquerda, o que foi esquecido';
+    k.textContent = metric === 'L' ? 'Redução do erro em 2025 frente ao modelo congelado (%)' : 'Memória de 2020 a 2023 frente ao modelo congelado (%): à esquerda, o que foi esquecido';
     const vals = A.map(a => gain(a, i)).filter(v => v != null);
     const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = (hi - lo) * 1.08 || 1, zero = -lo / span * 100;
     list.style.setProperty('--zero', zero + '%');
