@@ -92,7 +92,7 @@
         <div class="hero-legend" aria-hidden="true">
           <p class="t-label"><span class="hero-legend__dot"></span>Passe o cursor sobre o mapa</p>
           <div class="hero-legend__bar"><span>20&nbsp;°C</span><i></i><span>37&nbsp;°C</span></div>
-          <p class="t-small muted">Temperatura do ERA5 em 30 set. 2025, às 15&nbsp;h. A camada superior mostra a grade de 25&nbsp;km; a inferior, os 164 nós do grafo.</p>
+          <p class="t-small muted">Temperatura do ERA5 em 30 set. 2025, às 15&nbsp;h. A camada superior mostra a grade de 25&nbsp;km, e a inferior, os 164 nós do grafo.</p>
         </div>
       </div>
     </div>
@@ -287,7 +287,7 @@
     </div>
     </div>
     <div class="footer__legal">
-      <p>André Moreno, Giovani Sebastianutti e Matheus Guidoni. Orientação: Prof. Dr. Edson Satoshi Gomi; coorientação: Dr. Marcel Rodrigues de Barros.</p>
+      <p>André Moreno, Giovani Sebastianutti e Matheus Guidoni. Orientação: Prof. Dr. Edson Satoshi Gomi. Coorientação: Dr. Marcel Rodrigues de Barros.</p>
       <p>Escola Politécnica da USP, PCS3560, 2026. Dados: ERA5 (ECMWF), INMET e IAG-USP.</p>
     </div>
   </div>
@@ -392,7 +392,7 @@
       </tbody>
     </table></div>
     <h3>Ajustes após o estudo piloto</h3>
-    <p>Um estudo piloto com 12&nbsp;casos de 2023 indicou três pontos a melhorar: na primeira hora, o modelo era superado pela persistência; a variação de temperatura ao longo do dia era subestimada; e quatro estações ficavam fora da área do ERA5 utilizada.</p>
+    <p>Um estudo piloto com 12&nbsp;casos de 2023 indicou três pontos a melhorar. Na primeira hora, o modelo era superado pela persistência, a variação de temperatura ao longo do dia era subestimada e quatro estações ficavam fora da área do ERA5 utilizada.</p>
     <p data-say="André: três ajustes foram mantidos">Seis ajustes foram então testados, um de cada vez, no período de validação de 2024. Três foram mantidos: ampliar a área do ERA5 para cobrir todas as estações, informar ao modelo a hora do dia e a época do ano, e alinhar a medida de erro usada no treinamento à métrica de avaliação. Aumentar o grafo ou o tempo de treinamento não trouxe ganho.</p>
     <h3>Configuração final</h3>
     <p>A versão final usa 156 pontos do ERA5, quatro camadas do HGT e cerca de 2,3 milhões de parâmetros. A previsão é a <span data-k>média de cinco modelos</span> treinados com inicializações diferentes, cada um com cerca de 6&nbsp;horas de treinamento em GPU.</p>

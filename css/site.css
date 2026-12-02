@@ -8,7 +8,12 @@
 .hero--fluid .fluid { position: absolute; inset: var(--nav) 0 0 0; width: 100%; height: calc(100% - var(--nav)); display: block; z-index: 0; touch-action: pan-y; }
 .hero--fluid > .wrap { position: relative; z-index: 1; pointer-events: none; }
 .hero--fluid .hero-text { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-start; }
-.hero--fluid .hero-copy { max-width: 600px; display: grid; gap: var(--s-5); pointer-events: auto; }
+.hero--fluid .hero-copy { max-width: min(760px, 100% - 380px); display: grid; gap: var(--s-5); pointer-events: auto; padding-bottom: var(--s-6); }
+.hero--fluid h1 { font-size: clamp(40px, min(5vw, 8.2svh), 80px); line-height: 1.02; max-width: 15em; }
+/* the cover grows past the first screen rather than cut its words on a short window */
+main > .hero--fluid { height: auto; min-height: 100vh; min-height: 100svh; }
+main > .hero--fluid > .wrap { height: auto; }
+@media (max-width: 1023px) { .hero--fluid .hero-copy { max-width: 760px; } }
 .hero--fluid .hero-copy .t-lead { max-width: 34em; }
 .hero--fluid .btn-row { margin-top: var(--s-2); }
 .hero-legend { position: absolute; top: 0; right: 0; pointer-events: auto; display: grid; gap: var(--s-3); max-width: 340px; padding: var(--s-4) var(--s-5);
