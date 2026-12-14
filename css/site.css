@@ -36,6 +36,8 @@ main > .hero--fluid > .wrap { height: auto; }
   .hero--fluid .hero-copy { padding-bottom: calc(80vw + var(--s-5)); }
   .hero--fluid::after { background: linear-gradient(180deg, var(--bg) 0%, color-mix(in oklab, var(--bg) 90%, transparent) calc(100% - 80vw - 60px), transparent calc(100% - 80vw + 40px)); }
   .hero-tap { display: flex; }
+  /* the map stage takes the finger for itself: touching the clouds no longer scrolls the page (the text above still does) */
+  .hero--fluid .hero-touch { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 80vw; z-index: 1; touch-action: none; }
 }
 
 /* ------------------------------------------------------------ chapters */
@@ -333,6 +335,7 @@ footer.closing .footer__legal { margin-top: auto; padding-top: var(--s-5); borde
 .hero-authors .t-small { color: var(--muted); max-width: 36em; }
 
 /* phone only: the hint on the map stage */
+.hero-touch { display: none; }
 .hero-tap { display: none; position: absolute; left: 50%; bottom: var(--s-5); transform: translateX(-50%); z-index: 1; align-items: center; gap: 8px; pointer-events: none;
   padding: 8px 14px; border-radius: 999px; background: color-mix(in oklab, var(--bg) 70%, transparent); backdrop-filter: blur(6px);
   font: 500 13px/1 var(--font-text); color: var(--fg, #fff); white-space: nowrap; transition: opacity .6s; }

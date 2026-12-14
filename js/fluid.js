@@ -209,10 +209,10 @@ export function startFluid(canvas, picA, picB, { reduced, focus }) {
   // a finger stirs the fluid while it scrolls the page too (pointer events stop once a scroll starts)
   const burst = e => {
     const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = 1 - (e.clientY - r.top) / r.height;
-    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + Math.random(); splat(x, y, Math.cos(a) * 90, Math.sin(a) * 90, 0.3, 0.0016); }
+    for (let k = 0; k < 2; k++) { const a = k * Math.PI + Math.random(); splat(x, y, Math.cos(a) * 40, Math.sin(a) * 40, 0.15, 0.0009); }
   };
-  host.addEventListener('touchstart', e => { last = null; burst(e.touches[0]); move(e.touches[0], 0.35); host.querySelector('.hero-tap')?.classList.add('is-gone'); }, { passive: true });
-  host.addEventListener('touchmove', e => move(e.touches[0], 0.35), { passive: true });
+  host.addEventListener('touchstart', e => { last = null; burst(e.touches[0]); move(e.touches[0], 0.18); host.querySelector('.hero-tap')?.classList.add('is-gone'); }, { passive: true });
+  host.addEventListener('touchmove', e => move(e.touches[0], 0.18), { passive: true });
   host.addEventListener('touchend', () => { last = null; }, { passive: true });
 
   // the intro: one stroke across the map so the first screen already shows both pictures

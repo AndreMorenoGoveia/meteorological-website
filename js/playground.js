@@ -173,6 +173,8 @@ $('#pg-live-btn').addEventListener('click', async () => {
     btn.textContent = 'Preparando…';
     live.sess = await live.ort.InferenceSession.create(model, { executionProviders: ['wasm'] });
     btn.remove(); $('#pg-live').classList.add('is-on');
+    // chart and controls on one screen: the chart moves into the panel, right above the sliders
+    $('#pg-live-ctl').before($('#pg-chart'), $('#pg-legend'));
     liveControls(); syncSliders(); update();
   } catch (e) {
     btn.disabled = false; btn.textContent = 'Tentar de novo';
@@ -226,7 +228,7 @@ addEventListener('keydown', e => {
 // --------------------------------------------------------------------- the chart
 function chart(node, row, v, { small = false, onPick } = {}) {
   node.innerHTML = '';
-  const W = node.clientWidth || 600, H = small ? 140 : Math.max(260, Math.min(420, W * 0.45));
+  const W = node.clientWidth || 600, narrow = W < 520, H = small ? 140 : Math.max(narrow ? 220 : 260, Math.min(node.closest('.pg-live') ? 320 : 420, W * 0.45));
   const pad = small ? { l: 6, r: 6, t: 36, b: 6 } : { l: 44, r: 16, t: 16, b: 34 };
   const t0 = T0[st.c];
   const series = { obs: row.obs[v], hgt: [...Array(24).fill(null), ...row.hgt[v]], hgt_lo: [...Array(24).fill(null), ...row.hgt_lo[v]],
@@ -245,8 +247,8 @@ function chart(node, row, v, { small = false, onPick } = {}) {
   svg('rect', { x: X(24), y: pad.t, width: X(47) - X(24), height: H - pad.t - pad.b, fill: '#f3faf6' }, s);
   svg('line', { x1: X(24), x2: X(24), y1: pad.t, y2: H - pad.b, stroke: '#9aa3a0', 'stroke-dasharray': '3 3' }, s);
   if (!small) {
-    const tk = svg('text', { x: X(24) + 6, y: pad.t + 14, class: 'pg-ax pg-ax--b' }, s); tk.textContent = 'previsão feita aqui';
-    const tc = svg('text', { x: X(0) + 4, y: pad.t + 14, class: 'pg-ax' }, s); tc.textContent = 'antes: o que as estações mediram';
+    const tk = svg('text', { x: X(24) + 6, y: pad.t + 14, class: 'pg-ax pg-ax--b' }, s); tk.textContent = narrow ? 'previsão' : 'previsão feita aqui';
+    const tc = svg('text', { x: X(0) + 4, y: pad.t + 14, class: 'pg-ax' }, s); tc.textContent = narrow ? 'medido' : 'antes: o que as estações mediram';
     // y grid
     const step = niceStep((hi - lo) / 5);
     for (let y = Math.ceil(lo / step) * step; y <= hi; y += step) {
@@ -256,7 +258,7 @@ function chart(node, row, v, { small = false, onPick } = {}) {
     // x ticks: local clock every 6 h
     for (let i = 0; i < 48; i++) {
       const hh = local(t0, i - 24).getUTCHours();
-      if (hh % 6) continue;
+      if (hh % (narrow ? 12 : 6)) continue;
       const t = svg('text', { x: X(i), y: H - pad.b + 20, 'text-anchor': 'middle', class: 'pg-ax' }, s); t.textContent = `${hh} h`;
     }
   }
