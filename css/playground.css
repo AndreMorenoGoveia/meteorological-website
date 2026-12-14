@@ -92,3 +92,10 @@ button.pg-day--on[aria-pressed="true"] { background: #232323; color: #a1ffcb; }
 .pg-key i.pg-key--live { width: 18px; height: 0; border-top: 3px dotted #0b5e3d; background: none; }
 .pg-key i.pg-key--live0 { border-top-color: #9ccfb8; }
 .pg-key i.pg-key--inp { width: 22px; height: 0; border-top: 2px dashed #0b5e3d; background: none; }
+.pg-live__msg { margin: 16px 0 0; max-width: 78ch; transition: opacity .2s; }
+.pg-live__msg:empty, .pg-live__time:empty { display: none; }
+.pg-live__time { margin: 6px 0 0; }
+/* a run in progress: the result fades a little, after a short delay so quick runs do not flicker */
+.pg-live.is-busy .pg-live__msg { opacity: .5; transition-delay: .12s; }
+.pg-result.is-busy .pg-chart, .pg-result.is-busy .pg-grid { opacity: .7; transition: opacity .2s .12s; }
+.pg-chart, .pg-grid { transition: opacity .2s; }

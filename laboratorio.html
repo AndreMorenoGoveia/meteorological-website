@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Laboratório: compare e rode as previsões de 2025</title>
+<title>Laboratório das previsões de 2025</title>
 <meta name="description" content="Escolha um dia do teste cego de 2025 e compare a observação real com as previsões do GRU + HGT, do WRF e do Pangu-Weather, lado a lado.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#232323">
@@ -79,19 +79,21 @@
         <div class="pg-live__head">
           <div>
             <p class="pg-live__title">E se o tempo tivesse sido outro?</p>
-            <p class="t-small muted" id="pg-live-msg">As curvas acima foram calculadas antes. Aqui o GRU&nbsp;+&nbsp;HGT roda de verdade, no seu navegador: mude as 48&nbsp;h que ele recebeu (mais calor, ar seco, uma frente fria) e veja como a previsão reage e por quanto tempo ele “lembra” da mudança.</p>
+            <p class="t-small muted">As curvas acima foram calculadas antes. Aqui o GRU&nbsp;+&nbsp;HGT roda de verdade, no seu navegador. Mude as 48&nbsp;h de medições que ele recebe e veja como a previsão das 24&nbsp;h seguintes reage.</p>
           </div>
           <button class="pg-live__btn" id="pg-live-btn" type="button">Ligar o modelo <span>14&nbsp;MB</span></button>
         </div>
         <div class="pg-live__ctl" id="pg-live-ctl" hidden></div>
+        <p class="pg-live__msg" id="pg-live-msg" aria-live="polite"></p>
+        <p class="t-small muted pg-live__time" id="pg-live-time"></p>
       </div>
       <div class="pg-cards" id="pg-cards"></div>
       <div class="pg-chart" id="pg-chart"></div>
       <p class="t-small muted pg-legend" id="pg-legend"></p>
       <h3 class="pg-h3">As oito estações nesse dia</h3>
       <div class="pg-grid" id="pg-grid"></div>
-      <p class="t-small muted pg-note">Observação: INMET e IAG-USP. O GRU&nbsp;+&nbsp;HGT é a média de cinco treinos, e a faixa vai do menor ao maior deles. O WRF e o Pangu-Weather foram rodados a partir do ERA5 e corrigidos por um MOS linear ajustado no piloto de 2023. O Pangu-Weather avança em passos de 6&nbsp;h, por isso só tem quatro horários. No IAG-USP, temperatura e ponto de orvalho só são medidos entre 7&nbsp;h e 15&nbsp;h. A previsão ao vivo usa um único treino (semente 42), exportado para ONNX e executado pelo ONNX Runtime Web, e reproduz o resultado do PyTorch. Use as setas do teclado para trocar de dia.</p>
-      <p class="t-small muted pg-note">Por que só esses dias? São os 64 casos do teste, sorteados antes de qualquer modelo rodar: 16 por estação do ano, com pelo menos dois dias entre um e outro e dados suficientes nas estações. O sorteio evita escolher a dedo os dias favoráveis, e o número é limitado pelo WRF, que leva cerca de 5&nbsp;horas por previsão.</p>
+      <p class="t-small muted pg-note">As observações são do INMET e do IAG-USP. O GRU&nbsp;+&nbsp;HGT é a média de cinco treinos, e a faixa vai do menor ao maior deles. O WRF e o Pangu-Weather foram rodados a partir do ERA5 e corrigidos por um MOS linear ajustado no piloto de 2023. O Pangu-Weather avança em passos de 6&nbsp;h, por isso só tem quatro horários. No IAG-USP, temperatura e ponto de orvalho só são medidos entre 7&nbsp;h e 15&nbsp;h. A previsão ao vivo usa um único treino (semente 42), exportado para ONNX e executado pelo ONNX Runtime Web, e reproduz o resultado do PyTorch. Use as setas do teclado para trocar de dia.</p>
+      <p class="t-small muted pg-note">Por que só esses dias? São os 64 casos do teste, sorteados antes de qualquer modelo rodar, com 16 por estação do ano, pelo menos dois dias entre um e outro e dados suficientes nas estações. O sorteio evita escolher a dedo os dias favoráveis, e o número é limitado pelo WRF, que leva cerca de 5&nbsp;horas por previsão.</p>
     </div>
   </section>
 </main>

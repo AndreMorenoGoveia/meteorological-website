@@ -193,12 +193,14 @@ export function startFluid(canvas, picA, picB, { reduced, focus }) {
   // pointer: listen on the whole hero (the words lie over the canvas)
   const host = canvas.parentElement;
   let last = null, idle = 0;
-  const move = e => {
+  // a finger is a much gentler stirrer than the mouse: on the phone the map is zoomed in, so a full-size
+  // stroke would tear the clouds wide open
+  const move = (e, f = 1) => {
     const r = canvas.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width, y = 1 - (e.clientY - r.top) / r.height;
     if (last) {
       const dx = x - last[0], dy = y - last[1];
-      if (dx || dy) splat(x, y, dx * 5200, dy * 5200, 1.2, 0.0034);
+      if (dx || dy) splat(x, y, dx * 5200 * f, dy * 5200 * f, 1.2 * f, 0.0034 * f);
     }
     last = [x, y]; idle = 0;
   };
@@ -207,10 +209,10 @@ export function startFluid(canvas, picA, picB, { reduced, focus }) {
   // a finger stirs the fluid while it scrolls the page too (pointer events stop once a scroll starts)
   const burst = e => {
     const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = 1 - (e.clientY - r.top) / r.height;
-    for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + Math.random(); splat(x, y, Math.cos(a) * 380, Math.sin(a) * 380, 0.7, 0.005); }
+    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + Math.random(); splat(x, y, Math.cos(a) * 90, Math.sin(a) * 90, 0.3, 0.0016); }
   };
-  host.addEventListener('touchstart', e => { last = null; burst(e.touches[0]); move(e.touches[0]); host.querySelector('.hero-tap')?.classList.add('is-gone'); }, { passive: true });
-  host.addEventListener('touchmove', e => move(e.touches[0]), { passive: true });
+  host.addEventListener('touchstart', e => { last = null; burst(e.touches[0]); move(e.touches[0], 0.35); host.querySelector('.hero-tap')?.classList.add('is-gone'); }, { passive: true });
+  host.addEventListener('touchmove', e => move(e.touches[0], 0.35), { passive: true });
   host.addEventListener('touchend', () => { last = null; }, { passive: true });
 
   // the intro: one stroke across the map so the first screen already shows both pictures

@@ -97,33 +97,38 @@ const ms = x => x < 1000 ? `${Math.round(x)}&nbsp;ms` : `${fmt(x / 1000)}&nbsp;s
 const signed = x => (x >= 0.05 ? '+' : x <= -0.05 ? '−' : '') + fmt(Math.abs(x));
 
 // run the current day and sliders; a change made while the model runs is picked up right after
+const busy = on => { $('#pg-live').classList.toggle('is-busy', on); document.querySelector('.pg-result').classList.toggle('is-busy', on); };
 async function update() {
   if (!live.sess) return;
   if (live.busy) { live.again = true; return; }
-  live.busy = true;
+  live.busy = true; busy(true);
   try {
     const c = st.c;
     if (!live.out.has(keyOf(c, { dt: 0, dd: 0, w: 1 }))) await runLive(c, { dt: 0, dd: 0, w: 1 });
     if (!live.out.has(keyOf(c))) await runLive(c);
   } catch (e) { live.err = e; }
   live.busy = false;
-  if (live.err) { $('#pg-live-msg').textContent = `Não foi possível rodar o modelo (${live.err.message || live.err}).`; return; }
+  if (live.err) { busy(false); $('#pg-live-msg').textContent = `Não foi possível rodar o modelo (${live.err.message || live.err}).`; return; }
   if (live.again) { live.again = false; return update(); }
+  busy(false);
   render();
 }
+// sliders wait for the hand to rest a moment, so dragging does not queue a run per pixel
+let wait = 0;
+const schedule = () => { busy(true); clearTimeout(wait); wait = setTimeout(update, 180); };
 function liveControls() {
   const box = $('#pg-live-ctl'); box.hidden = false;
   const chips = h('div', 'pg-chips', box);
   PRESETS.forEach(([name, dt, dd, w]) => {
     const b = h('button', '', chips, name); b.type = 'button';
-    b.addEventListener('click', () => { Object.assign(mod, { dt, dd, w }); syncSliders(); update(); });
+    b.addEventListener('click', () => { Object.assign(mod, { dt, dd, w }); syncSliders(); clearTimeout(wait); update(); });
   });
   const sl = h('div', 'pg-sliders', box);
   const slider = (k, label, min, max, step, show) => {
     const l = h('label', 'pg-slider', sl);
     const top = h('span', '', l, label), val = h('b', '', top);
     const i = h('input', '', l); Object.assign(i, { type: 'range', min, max, step, value: mod[k] });
-    i.addEventListener('input', () => { mod[k] = +i.value; val.textContent = show(mod[k]); update(); });
+    i.addEventListener('input', () => { mod[k] = +i.value; syncSliders(); schedule(); });
     l._sync = () => { i.value = mod[k]; val.textContent = show(mod[k]); }; l._sync();
   };
   slider('dt', 'Temperatura nas 48 h de entrada', -6, 6, 0.5, x => `${signed(x)} °C`);
@@ -136,23 +141,37 @@ function syncSliders() {
     const [, dt, dd, w] = PRESETS[i]; b.setAttribute('aria-pressed', mod.dt === dt && mod.dd === dd && mod.w === w);
   });
 }
-// what the change did to the forecast at the station on screen: at the first hour and a day later
+// what the change did to the forecast at the station on screen, at the first hour and at the end of the day
 function liveMessage() {
   const v = st.v, u = D.vars[v][2], base = liveSeries(st.c, st.s, v, { dt: 0, dd: 0, w: 1 }), now = liveSeries(st.c, st.s, v);
-  if (!base || !now) return 'Rodando…';
-  const run = `O modelo rodou em <b>${ms(live.ms)}</b> neste computador (o WRF levaria cerca de 5&nbsp;h a cada tentativa).`;
-  if (isBase()) return `Esta é a previsão com a entrada real, a linha pontilhada escura. Agora mude a entrada: o que o modelo teria previsto depois de dois dias mais quentes, mais secos ou com uma frente fria? ${run}`;
+  if (!base || !now) return 'Calculando a previsão deste dia…';
+  if (isBase()) return 'Esta é a previsão com as medições reais, a linha pontilhada escura. Escolha um cenário ou mova os controles para mudar o que o modelo recebe.';
   const d0 = now[0] - base[0], d23 = now[23] - base[23];
-  const fade = Math.abs(d0) > 0.3 ? (Math.abs(d23) < Math.abs(d0) * 0.5 ? ' O efeito se apaga ao longo do dia: o modelo volta a confiar no ciclo diário e no entorno.' : Math.abs(d23) > Math.abs(d0) * 1.2 ? ' O efeito cresce com o tempo.' : ' O efeito persiste o dia inteiro.') : '';
-  return `Em ${NAMES[D.stations[st.s].id]}, a previsão de ${D.vars[v][1].toLowerCase()} mudou <b>${signed(d0)}&nbsp;${u}</b> na primeira hora e <b>${signed(d23)}&nbsp;${u}</b> 24&nbsp;h depois.${fade} ${run}`;
+  const fade = Math.abs(d0) > 0.3 ? (Math.abs(d23) < Math.abs(d0) * 0.5 ? ' O efeito se apaga ao longo do dia, quando o modelo volta a seguir o ciclo diário e o entorno.' : Math.abs(d23) > Math.abs(d0) * 1.2 ? ' O efeito cresce com o tempo.' : ' O efeito dura o dia inteiro.') : '';
+  return `Em ${NAMES[D.stations[st.s].id]}, a previsão de ${D.vars[v][1].toLowerCase()} mudou <b>${signed(d0)}&nbsp;${u}</b> na primeira hora e <b>${signed(d23)}&nbsp;${u}</b> no fim das 24&nbsp;h.${fade}`;
+}
+const liveTime = () => `Cada previsão levou ${ms(live.ms)} neste navegador. Em uma CPU dedicada, o WRF leva cerca de 5&nbsp;h por previsão.`;
+// the model file, read in pieces so the button can show how much has arrived
+async function download(url, btn) {
+  const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+  const total = +r.headers.get('content-length') || 0, reader = r.body.getReader(), parts = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    parts.push(value); got += value.length;
+    if (total) btn.textContent = `Baixando o modelo, ${Math.round(got / total * 100)}%`;
+  }
+  const buf = new Uint8Array(got); let o = 0;
+  for (const p of parts) { buf.set(p, o); o += p.length; }
+  return buf;
 }
 $('#pg-live-btn').addEventListener('click', async () => {
   const btn = $('#pg-live-btn'); if (live.sess || btn.disabled) return;
   btn.disabled = true; btn.textContent = 'Baixando o modelo…';
   try {
-    live.ort = await import(ORT + 'ort.wasm.min.mjs');
-    live.ort.env.wasm.wasmPaths = ORT;
-    live.sess = await live.ort.InferenceSession.create('data/live/hgt.onnx', { executionProviders: ['wasm'] });
+    const [ort, model] = await Promise.all([import(ORT + 'ort.wasm.min.mjs'), download('data/live/hgt.onnx', btn)]);
+    live.ort = ort; live.ort.env.wasm.wasmPaths = ORT;
+    btn.textContent = 'Preparando…';
+    live.sess = await live.ort.InferenceSession.create(model, { executionProviders: ['wasm'] });
     btn.remove(); $('#pg-live').classList.add('is-on');
     liveControls(); syncSliders(); update();
   } catch (e) {
@@ -314,7 +333,7 @@ function render() {
   $('#pg-legend').innerHTML = SYS.map(({ name, c }, j) => `<span class="pg-key"><i class="pg-key--${j}" style="--c:${c}"></i>${name}</span>`).join('') + '<span class="pg-key"><i class="pg-key--band"></i>faixa dos cinco treinos do HGT</span>'
     + (live.out.has(keyOf(st.c)) ? (isBase() ? '<span class="pg-key"><i class="pg-key--live"></i>HGT rodado agora no seu navegador</span>'
       : '<span class="pg-key"><i class="pg-key--inp"></i>entrada alterada</span><span class="pg-key"><i class="pg-key--live"></i>HGT com a entrada alterada</span><span class="pg-key"><i class="pg-key--live pg-key--live0"></i>HGT com a entrada real</span>') : '');
-  if (live.sess && !live.err) { $('#pg-live-msg').innerHTML = liveMessage(); if (!live.out.has(keyOf(st.c))) update(); }
+  if (live.sess && !live.err) { $('#pg-live-msg').innerHTML = liveMessage(); $('#pg-live-time').innerHTML = live.ms == null ? '' : liveTime(); if (!live.out.has(keyOf(st.c))) update(); }
   // small multiples
   const grid = $('#pg-grid'); grid.innerHTML = '';
   D.cases[st.c].st.forEach((r, i) => {

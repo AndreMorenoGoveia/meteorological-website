@@ -89,7 +89,7 @@
               <li><i style="--c:#2f6fdb"></i>Giovani Sebastianutti</li>
               <li><i style="--c:#e5484d"></i>Matheus Guidoni</li>
             </ul>
-            <p class="t-small">Orientação: Prof. Dr. Edson Satoshi Gomi · Coorientação: Dr. Marcel Rodrigues de Barros</p>
+            <p class="t-small">Orientação do Prof. Dr. Edson Satoshi Gomi e coorientação do Dr. Marcel Rodrigues de Barros</p>
           </div>
         </div>
         <div class="hero-legend" aria-hidden="true">
@@ -115,7 +115,7 @@
         <li style="--c:#232323">
           <p class="systems__name">WRF</p>
           <p class="systems__tag">Modelo numérico regional</p>
-          <p>Resolve as equações físicas da atmosfera numa grade sobre a região, com até 1&nbsp;km de resolução. É a abordagem tradicional e a de maior custo: cada previsão leva horas.</p>
+          <p>Resolve as equações físicas da atmosfera numa grade sobre a região, com até 1&nbsp;km de resolução. É a abordagem tradicional e a de maior custo, com horas de processamento por previsão.</p>
         </li>
         <li style="--c:#c2417a">
           <p class="systems__name">Pangu-Weather</p>
@@ -298,8 +298,8 @@
       </div>
     </div>
     <div class="footer__legal">
-      <p>André Moreno, Giovani Sebastianutti e Matheus Guidoni. Orientação: Prof. Dr. Edson Satoshi Gomi. Coorientação: Dr. Marcel Rodrigues de Barros.</p>
-      <p>Escola Politécnica da USP, PCS3560, 2026. Dados: ERA5 (ECMWF), INMET e IAG-USP.</p>
+      <p>André Moreno, Giovani Sebastianutti e Matheus Guidoni, com orientação do Prof. Dr. Edson Satoshi Gomi e coorientação do Dr. Marcel Rodrigues de Barros.</p>
+      <p>Escola Politécnica da USP, PCS3560, 2026. Dados do ERA5 (ECMWF), do INMET e do IAG-USP.</p>
     </div>
   </div>
 </footer>
@@ -319,7 +319,7 @@
     <p>O modelo representa as estações e os pontos do ERA5 como nós de um grafo. Redes neurais recorrentes (GRU) resumem o histórico de cada nó, um Heterogeneous Graph Transformer (HGT) combina as informações entre nós de tipos diferentes, e uma segunda etapa recorrente gera a previsão das 24&nbsp;horas seguintes. Como prevê apenas os pontos de interesse, o modelo é executado em <span data-k>frações de segundo</span>.</p>
     <h3>Objetivos</h3>
     <ol data-say="Matheus: um objetivo por avaliação">
-      <li>Verificar se o grafo melhora a previsão em relação a modelos sem grafo treinados com os mesmos dados: uma rede GRU simples e uma variante com informação de tempo e posição (ST-MCAR).</li>
+      <li>Verificar se o grafo melhora a previsão em relação a modelos sem grafo treinados com os mesmos dados, uma rede GRU simples e uma variante com informação de tempo e posição (ST-MCAR).</li>
       <li>Comparar a precisão e o custo do modelo proposto com os do Pangu-Weather e do WRF, ambos corrigidos por MOS, em um ano de teste não utilizado durante o desenvolvimento.</li>
       <li>Avaliar o custo de manter o modelo atualizado ao longo dos anos, comparando estratégias de atualização anual.</li>
     </ol>
@@ -352,7 +352,7 @@
   <div class="sheet__scroll" tabindex="-1" autofocus><article class="sheet__body build">
     <h2 id="sheet-dados-h">Dados e pré-processamento</h2>
     <h3>Fontes</h3>
-    <p>O ERA5 fornece o contexto de grande escala. As estações automáticas do INMET num raio de 250&nbsp;km do IAG são sete: A701, A712, A713, A728, A744, A755 e A771. A estação do IAG-USP é a referência local. As mesmas quatro variáveis são usadas como entrada e como alvo: temperatura do ar, ponto de orvalho e as duas componentes do vento.</p>
+    <p>O ERA5 fornece o contexto de grande escala. As sete estações automáticas do INMET num raio de 250&nbsp;km do IAG são A701, A712, A713, A728, A744, A755 e A771. A estação do IAG-USP é a referência local. As mesmas quatro variáveis, temperatura do ar, ponto de orvalho e as duas componentes do vento, são usadas como entrada e como alvo.</p>
     <p>As séries foram reunidas em arquivos com eixo horário comum. Os anos de 2020 a 2024 ficaram num arquivo, e os de 2025 e 2026, reservados para teste, em arquivos separados, para que não fossem lidos durante o desenvolvimento.</p>
     <h3>Pré-processamento</h3>
     <ol data-say="Matheus: cinco passos, nesta ordem">
@@ -389,7 +389,7 @@
     <h2 id="sheet-arq-h">Estrutura do modelo</h2>
     <h3>Etapas</h3>
     <p data-say="Giovani: três etapas, em ordem">O modelo tem três etapas. Na primeira, uma rede recorrente do tipo GRU lê as 48&nbsp;horas de histórico de cada nó do grafo e resume essa série. Na segunda, o <span data-k>Heterogeneous Graph Transformer</span> troca informação entre nós vizinhos. Na terceira, outra rede GRU transforma o resultado nas 24&nbsp;horas previstas para cada estação.</p>
-    <p>O grafo tem três tipos de nó: pontos do ERA5, estações do INMET e a estação do IAG-USP. As ligações conectam cada estação aos pontos do ERA5 mais próximos, as estações do INMET à estação do IAG e as estações do INMET entre si. O HGT trata cada tipo de ligação de forma própria, o que permite a uma estação considerar de modo diferente um ponto da reanálise e uma estação vizinha.</p>
+    <p>O grafo tem três tipos de nó, os pontos do ERA5, as estações do INMET e a estação do IAG-USP. As ligações conectam cada estação aos pontos do ERA5 mais próximos, as estações do INMET à estação do IAG e as estações do INMET entre si. O HGT trata cada tipo de ligação de forma própria, o que permite a uma estação considerar de modo diferente um ponto da reanálise e uma estação vizinha.</p>
     <h3>Modelos comparados</h3>
     <p>Para isolar o efeito do grafo, foram construídos três modelos sobre a mesma base. Cada um acrescenta componentes ao anterior, de modo que a diferença de desempenho entre eles pode ser atribuída a esses componentes.</p>
     <div class="table-wrap" data-say="Matheus: cada coluna acrescenta componentes"><table>
@@ -404,7 +404,7 @@
     </table></div>
     <h3>Ajustes após o estudo piloto</h3>
     <p>Um estudo piloto com 12&nbsp;casos de 2023 indicou três pontos a melhorar. Na primeira hora, o modelo era superado pela persistência, a variação de temperatura ao longo do dia era subestimada e quatro estações ficavam fora da área do ERA5 utilizada.</p>
-    <p data-say="André: três ajustes foram mantidos">Seis ajustes foram então testados, um de cada vez, no período de validação de 2024. Três foram mantidos: ampliar a área do ERA5 para cobrir todas as estações, informar ao modelo a hora do dia e a época do ano, e alinhar a medida de erro usada no treinamento à métrica de avaliação. Aumentar o grafo ou o tempo de treinamento não trouxe ganho.</p>
+    <p data-say="André: três ajustes foram mantidos">Seis ajustes foram então testados, um de cada vez, no período de validação de 2024. Três foram mantidos. A área do ERA5 passou a cobrir todas as estações, o modelo passou a receber a hora do dia e a época do ano, e a medida de erro do treinamento foi alinhada à métrica de avaliação. Aumentar o grafo ou o tempo de treinamento não trouxe ganho.</p>
     <h3>Configuração final</h3>
     <p>A versão final usa 156 pontos do ERA5, quatro camadas do HGT e cerca de 2,3 milhões de parâmetros. A previsão é a <span data-k>média de cinco modelos</span> treinados com inicializações diferentes, cada um com cerca de 6&nbsp;horas de treinamento em GPU.</p>
   </article></div>
@@ -439,7 +439,7 @@
     <h3>Robustez à falta de dados</h3>
     <p>Com os modelos já treinados, parte do histórico das estações do IAG e do INMET foi removida na entrada, mantendo o ERA5 completo. Com 30% dos dados removidos, o erro do GRU, que não foi treinado com dados faltantes, passou de <span data-k>2,21&nbsp;°C para cerca de 3,2&nbsp;°C</span>. O ST-MCAR piorou poucos pontos percentuais, e o modelo com grafo praticamente não se alterou.</p>
     <h3>Discussão</h3>
-    <p>Como o GRU não foi treinado com remoção de dados, a comparação com ele mistura dois efeitos: o do grafo e o do treino com lacunas. A comparação que isola o grafo é feita com o ST-MCAR. Além disso, apenas o modelo com grafo usa o ERA5, que não foi alterado no teste. A estabilidade observada indica que, para a temperatura, o modelo depende mais do ERA5 do que do histórico das estações, o que foi confirmado na Avaliação 2.</p>
+    <p>Como o GRU não foi treinado com remoção de dados, a comparação com ele mistura dois efeitos, o do grafo e o do treino com lacunas. A comparação que isola o grafo é feita com o ST-MCAR. Além disso, apenas o modelo com grafo usa o ERA5, que não foi alterado no teste. A estabilidade observada indica que, para a temperatura, o modelo depende mais do ERA5 do que do histórico das estações, o que foi confirmado na Avaliação 2.</p>
     <p data-say="Giovani: limitação registrada">Como limitação, cada modelo foi treinado uma única vez, e esse período de teste foi usado depois na validação da configuração final.</p>
   </article></div>
 </dialog>
@@ -449,11 +449,11 @@
   <div class="sheet__scroll" tabindex="-1" autofocus><article class="sheet__body build">
     <h2 id="sheet-fisicos-h">Comparação com WRF e Pangu-Weather</h2>
     <h3>Estudo piloto</h3>
-    <p data-say="Giovani: o piloto orientou o protocolo|André: e a correção MOS foi incluída">Em 12&nbsp;casos de 2023, comparado aos sistemas sem correção, o modelo proposto teve o menor erro de vento: 1,89&nbsp;m/s, contra 2,61&nbsp;m/s do Pangu-Weather e 3,51&nbsp;m/s do WRF. Essa vantagem decorria principalmente de um viés local, pois os dois sistemas superestimavam a velocidade do vento na estação. Após a correção por MOS, o erro de ambos ficou abaixo do erro do modelo proposto. A partir disso, a avaliação passou a comparar o modelo com as previsões físicas já corrigidas.</p>
+    <p data-say="Giovani: o piloto orientou o protocolo|André: e a correção MOS foi incluída">Em 12&nbsp;casos de 2023, comparado aos sistemas sem correção, o modelo proposto teve o menor erro de vento, 1,89&nbsp;m/s, contra 2,61&nbsp;m/s do Pangu-Weather e 3,51&nbsp;m/s do WRF. Essa vantagem decorria principalmente de um viés local, pois os dois sistemas superestimavam a velocidade do vento na estação. Após a correção por MOS, o erro de ambos ficou abaixo do erro do modelo proposto. A partir disso, a avaliação passou a comparar o modelo com as previsões físicas já corrigidas.</p>
     <h3>Sistemas de referência</h3>
     <p>O WRF foi configurado com três grades aninhadas, de 9, 3 e 1&nbsp;km, centradas no IAG e iniciadas a partir do ERA5. Os 64&nbsp;casos foram executados no Google Colab.</p>
     <p>O Pangu-Weather foi usado com os pesos originais, em CPU. Como ele produz previsões a cada 6&nbsp;horas, a comparação considera apenas os horários comuns aos três sistemas.</p>
-    <p>A correção MOS é uma regressão linear ajustada para cada estação e variável nos 12&nbsp;casos do piloto. Também foram usadas referências sem custo computacional: a persistência, a persistência do dia anterior e a climatologia.</p>
+    <p>A correção MOS é uma regressão linear ajustada para cada estação e variável nos 12&nbsp;casos do piloto. Também foram usadas três referências sem custo computacional, a persistência, a persistência do dia anterior e a climatologia.</p>
     <h3>Plano de análise</h3>
     <p>O plano de análise, a lista dos 64&nbsp;casos e os modelos foram definidos antes de qualquer previsão de 2025, e a verificação foi executada uma única vez. Uma diferença foi considerada relevante quando estatisticamente significativa, maior que 10% e consistente em pelo menos três das quatro estações do ano.</p>
     <p>Na tabela, valores negativos indicam erro menor do modelo proposto.</p>
@@ -472,7 +472,7 @@
     </table></div>
     <h3>Discussão</h3>
     <p>Na temperatura, o Pangu-Weather corrigido foi superior em todas as estações do ano, e o modelo proposto ficou equivalente ao WRF corrigido. O erro do modelo se concentra à tarde, entre 15 e 21&nbsp;horas após o início da previsão, porque o treinamento tende a suavizar os picos de temperatura.</p>
-    <p>No vento, o modelo proposto foi de 6% a 7% melhor que os sistemas corrigidos, abaixo da margem de 10%. Essa vantagem depende de a correção MOS ter sido ajustada em apenas 12&nbsp;casos: quando ela é ajustada com os 64&nbsp;casos, o erro de vento do modelo proposto passa a ser <span data-k>18,5% maior</span> que o do Pangu-Weather corrigido. Uma correção que também usa a última observação supera o modelo proposto nas duas variáveis.</p>
+    <p>No vento, o modelo proposto foi de 6% a 7% melhor que os sistemas corrigidos, abaixo da margem de 10%. Essa vantagem depende de a correção MOS ter sido ajustada em apenas 12&nbsp;casos. Quando ela é ajustada com os 64&nbsp;casos, o erro de vento do modelo proposto passa a ser <span data-k>18,5% maior</span> que o do Pangu-Weather corrigido. Uma correção que também usa a última observação supera o modelo proposto nas duas variáveis.</p>
     <p>O teste sem observações locais mostra que elas respondem por cerca de 6% do desempenho no vento e não alteram a temperatura. A maior parte da precisão do modelo vem do <span data-k>ERA5</span>.</p>
   </article></div>
 </dialog>
@@ -528,14 +528,14 @@
       <li>O custo de execução foi de quatro a cinco ordens de grandeza menor que o dos sistemas físicos. O modelo reduziu o erro da persistência em 54% na temperatura e em 21% no vento, e ficou 15,9% atrás do Pangu-Weather corrigido na temperatura.</li>
       <li>Sem atualização, o modelo perdeu 10 pontos percentuais de desempenho em dois anos. O ajuste fino anual com replay teve resultado equivalente ao retreino completo em 2025 e em 2026, com um sétimo do custo.</li>
     </ol>
-    <p>A hipótese inicial era que a combinação de reanálise e estações tornaria o modelo competitivo com os sistemas físicos. Isso se confirmou em relação aos sistemas sem correção, mas não, na temperatura, em relação aos sistemas corrigidos por MOS. Esse resultado delimita os cenários em que o modelo é mais indicado: <span data-k>quando não há previsões globais disponíveis ou a capacidade computacional é restrita</span>.</p>
+    <p>A hipótese inicial era que a combinação de reanálise e estações tornaria o modelo competitivo com os sistemas físicos. Isso se confirmou em relação aos sistemas sem correção, mas não, na temperatura, em relação aos sistemas corrigidos por MOS. Por isso, o modelo é mais indicado <span data-k>quando não há previsões globais disponíveis ou a capacidade computacional é restrita</span>.</p>
     <h3>Limitações</h3>
     <ul data-say="Giovani: limitações do estudo">
       <li>O estudo cobre uma região, oito estações e uma família de arquiteturas.</li>
       <li>Na Avaliação 1, cada modelo foi treinado uma única vez, e o período de teste foi usado depois na validação.</li>
       <li>A temperatura do IAG é medida principalmente durante o dia, e a estação fica fora do campus.</li>
       <li>A correção MOS principal foi ajustada com apenas 12&nbsp;casos, o que favorece o modelo proposto no vento.</li>
-      <li>As previsões são retrospectivas: todos os sistemas partem do ERA5, que é publicado com alguns dias de atraso.</li>
+      <li>As previsões são retrospectivas, porque todos os sistemas partem do ERA5, que é publicado com alguns dias de atraso.</li>
       <li>O WRF foi executado com paralelismo limitado, e o tempo do Pangu-Weather inclui o uso de memória virtual.</li>
       <li>A atualização contínua cobre três anos, e a replicação de 2026 é parcial.</li>
     </ul>

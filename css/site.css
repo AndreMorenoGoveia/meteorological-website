@@ -343,3 +343,5 @@ footer.closing .footer__legal { margin-top: auto; padding-top: var(--s-5); borde
 .nav__link--page { margin-left: var(--s-2); padding: 7px 14px !important; border-radius: 999px; background: var(--p-inv-accent, #a1ffcb); color: #232323 !important; font-weight: 600; }
 .nav__link--page::before, .nav__link--page::after { display: none !important; }
 .nav__link--page:hover { background: #fff; }
+/* in the phone menu the kit strips link backgrounds: the page link keeps the mint as its text colour */
+.nav.is-open .nav__link--page { background: none !important; color: var(--p-inv-accent, #a1ffcb) !important; padding: 0 !important; margin-left: 0; }
