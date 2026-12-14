@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratório: compare e rode as previsões de 2025</title>
+<meta name="description" content="Escolha um dia do teste cego de 2025 e compare a observação real com as previsões do GRU + HGT, do WRF e do Pangu-Weather, lado a lado.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#232323">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..700&family=Figtree:wght@400..600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<style>
+:root {
+  --p-bg: #ffffff; --p-surface: #f3f3f3; --p-ink: #232323; --p-muted: #686868;
+  --p-accent: #a1ffcb; --p-accent-ink: #232323; --p-action: #232323; --p-action-ink: #ffffff;
+  --p-inv-bg: #232323; --p-inv-surface: #303030; --p-inv-ink: #ffffff; --p-inv-muted: #a4a4a4;
+  --p-inv-accent: #a1ffcb; --p-inv-accent-ink: #232323; --p-inv-action: #a1ffcb; --p-inv-action-ink: #232323;
+  --font-display: "Gabarito", system-ui, sans-serif;
+  --font-text: "Figtree", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400; --display-tracking: -0.03em; --display-tracking-xl: -0.04em; --ly-scale: 0.98;
+}
+</style>
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/playground.css">
+</head>
+<body>
+<header class="nav nav--centre nav--tone ground-inverse">
+  <div class="wrap nav__bar">
+    <a class="nav__logo" href="./" aria-label="HGT RMSP, voltar ao site"><svg class="logo-mark" viewBox="0 0 28 28" aria-hidden="true"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"><path d="M5 6 21 14M5 14h16M5 22l16-8"/></g><circle cx="5" cy="6" r="2.6" fill="#a1ffcb"/><circle cx="5" cy="14" r="2.6" fill="#ffffff"/><circle cx="5" cy="22" r="2.6" fill="#ffc46b"/><circle cx="21.5" cy="14" r="5" fill="#a1ffcb"/><circle cx="21.5" cy="14" r="2" fill="#232323"/></svg><span class="logo-word">HGT<span>RMSP</span></span></a>
+    <nav class="nav__links" aria-label="Páginas">
+      <div class="nav__item"><a class="nav__link" href="./"><span aria-hidden="true">←</span> Projeto</a></div>
+      <div class="nav__item"><a class="nav__link" href="./#documentos">Documentos</a></div>
+      <div class="nav__item"><a class="nav__link nav__link--page" href="laboratorio.html" aria-current="page">Laboratório</a></div>
+    </nav>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="pg">
+  <section class="pg-head ground-inverse">
+    <div class="wrap">
+      <p class="t-label pg-kicker">Laboratório · teste cego de 2025</p>
+      <h1>Escolha um dia e compare as previsões</h1>
+      <p class="t-lead">Os 64 dias do teste de 2025, que ficou fechado até o fim do projeto. Em cada um, a previsão foi feita às 21&nbsp;h para as 24 horas seguintes. Compare o que as estações mediram com o GRU&nbsp;+&nbsp;HGT, o WRF e o Pangu-Weather, os dois últimos já corrigidos por MOS. E rode o GRU&nbsp;+&nbsp;HGT você mesmo, aqui no navegador.</p>
+    </div>
+  </section>
+
+  <section class="wrap pg-body">
+    <div class="pg-controls">
+      <div class="pg-cal" id="pg-cal" aria-label="Dias do teste de 2025"></div>
+      <div class="pg-side">
+        <div class="pg-group">
+          <p class="t-label">Variável</p>
+          <div class="pg-seg" id="pg-vars" role="group" aria-label="Variável"></div>
+        </div>
+        <div class="pg-group">
+          <p class="t-label">Estação</p>
+          <div class="pg-chips" id="pg-st" role="group" aria-label="Estação"></div>
+        </div>
+        <div class="pg-group">
+          <p class="t-label">Atalhos</p>
+          <div class="pg-chips" id="pg-picks"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pg-result" aria-live="polite">
+      <div class="pg-title">
+        <h2 id="pg-when"></h2>
+        <p class="muted" id="pg-where"></p>
+      </div>
+      <div class="pg-live" id="pg-live">
+        <div class="pg-live__head">
+          <div>
+            <p class="pg-live__title">E se o tempo tivesse sido outro?</p>
+            <p class="t-small muted" id="pg-live-msg">As curvas acima foram calculadas antes. Aqui o GRU&nbsp;+&nbsp;HGT roda de verdade, no seu navegador: mude as 48&nbsp;h que ele recebeu (mais calor, ar seco, uma frente fria) e veja como a previsão reage e por quanto tempo ele “lembra” da mudança.</p>
+          </div>
+          <button class="pg-live__btn" id="pg-live-btn" type="button">Ligar o modelo <span>14&nbsp;MB</span></button>
+        </div>
+        <div class="pg-live__ctl" id="pg-live-ctl" hidden></div>
+      </div>
+      <div class="pg-cards" id="pg-cards"></div>
+      <div class="pg-chart" id="pg-chart"></div>
+      <p class="t-small muted pg-legend" id="pg-legend"></p>
+      <h3 class="pg-h3">As oito estações nesse dia</h3>
+      <div class="pg-grid" id="pg-grid"></div>
+      <p class="t-small muted pg-note">Observação: INMET e IAG-USP. O GRU&nbsp;+&nbsp;HGT é a média de cinco treinos, e a faixa vai do menor ao maior deles. O WRF e o Pangu-Weather foram rodados a partir do ERA5 e corrigidos por um MOS linear ajustado no piloto de 2023. O Pangu-Weather avança em passos de 6&nbsp;h, por isso só tem quatro horários. No IAG-USP, temperatura e ponto de orvalho só são medidos entre 7&nbsp;h e 15&nbsp;h. A previsão ao vivo usa um único treino (semente 42), exportado para ONNX e executado pelo ONNX Runtime Web, e reproduz o resultado do PyTorch. Use as setas do teclado para trocar de dia.</p>
+      <p class="t-small muted pg-note">Por que só esses dias? São os 64 casos do teste, sorteados antes de qualquer modelo rodar: 16 por estação do ano, com pelo menos dois dias entre um e outro e dados suficientes nas estações. O sorteio evita escolher a dedo os dias favoráveis, e o número é limitado pelo WRF, que leva cerca de 5&nbsp;horas por previsão.</p>
+    </div>
+  </section>
+</main>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="js/playground.js"></script>
+</body>
+</html>

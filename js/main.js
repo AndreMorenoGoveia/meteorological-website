@@ -1,4 +1,4 @@
-import { drawGrid, drawGraph } from './field.js';
+import { drawGrid, drawGraph, layout } from './field.js';
 import { startFluid } from './fluid.js';
 import { startParticles } from './particles.js';
 import { armSwarm } from './swarm.js';
@@ -91,7 +91,11 @@ safe('arms', () => strategies($('#viz-continuo'), $$('[data-metric]')));
 
 const data = await fetch('data/snapshot.json').then(r => r.json());
 safe('map', () => mapAndWindow($('#viz-map'), $('#viz-series'), data));
-safe('fluid', () => startFluid($('#fluid'), (W, H, dpr) => drawGrid(data, W, H, dpr), (W, H, dpr) => drawGraph(data, W, H, dpr), { reduced }));
+safe('fluid', () => startFluid($('#fluid'), (W, H, dpr) => drawGrid(data, W, H, dpr), (W, H, dpr) => drawGraph(data, W, H, dpr), {
+  reduced,
+  // the city of São Paulo (Praça da Sé) in canvas uv, v from the bottom: the lightning favours it
+  focus: (W, H) => { const [x, y] = layout(data, W, H).px(-46.634, -23.551); return [x / W, 1 - y / H]; },
+}));
 safe('particles', () => {
   const sec = $('#arquitetura'), copy = sec.querySelector('.chapter__copy'), arrow = sec.querySelector('.side-arrow');
   // the free rectangle: right of the words and left of the arrow on a desktop, under the words on a phone

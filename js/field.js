@@ -25,8 +25,9 @@ export function layout(data, W, H) {
   const { lat0, lat1, lon0, lon1 } = data.box;
   const mw = (lon1 - lon0) * COSLAT, mh = lat1 - lat0;
   const phone = W < 760;
-  const s = phone ? Math.max(W * 1.15 / mw, H * 0.5 / mh) : Math.max(H * 1.02 / mh, W * 0.62 / mw);
-  const cx = phone ? W * 0.5 : W * 0.66, cy = phone ? H * 0.7 : H * 0.52;
+  // a phone gives the map its own stage under the words, 80vw tall (css: .hero-copy padding-bottom)
+  const s = phone ? W * 1.2 / mw : Math.max(H * 1.02 / mh, W * 0.62 / mw);
+  const cx = phone ? W * 0.5 : W * 0.66, cy = phone ? H - W * 0.4 : H * 0.52;
   const x0 = cx - (mw * s) / 2, y0 = cy - (mh * s) / 2;
   return {
     s, x0, y0, w: mw * s, h: mh * s,

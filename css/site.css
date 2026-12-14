@@ -5,6 +5,7 @@
 
 /* ------------------------------------------------------------ hero: fluid reveal */
 .hero--fluid { position: relative; overflow: hidden; }
+.hero--fluid .fluid--bolt { pointer-events: none; }
 .hero--fluid .fluid { position: absolute; inset: var(--nav) 0 0 0; width: 100%; height: calc(100% - var(--nav)); display: block; z-index: 0; touch-action: pan-y; }
 .hero--fluid > .wrap { position: relative; z-index: 1; pointer-events: none; }
 .hero--fluid .hero-text { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-start; }
@@ -29,6 +30,12 @@ main > .hero--fluid > .wrap { height: auto; }
 @media (max-width: 1023px) {
   .hero-legend { display: none; }
   .hero--fluid::after { background: linear-gradient(180deg, var(--bg) 0%, color-mix(in oklab, var(--bg) 92%, transparent) 72%, transparent 92%); }
+}
+/* a phone gives the map its own stage under the words (80vw, see field.js layout) instead of hiding it behind them */
+@media (max-width: 759px) {
+  .hero--fluid .hero-copy { padding-bottom: calc(80vw + var(--s-5)); }
+  .hero--fluid::after { background: linear-gradient(180deg, var(--bg) 0%, color-mix(in oklab, var(--bg) 90%, transparent) calc(100% - 80vw - 60px), transparent calc(100% - 80vw + 40px)); }
+  .hero-tap { display: flex; }
 }
 
 /* ------------------------------------------------------------ chapters */
@@ -324,3 +331,15 @@ footer.closing .footer__legal { margin-top: auto; padding-top: var(--s-5); borde
 .hero-authors li { display: inline-flex; align-items: center; gap: 8px; }
 .hero-authors li i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 25%, transparent); }
 .hero-authors .t-small { color: var(--muted); max-width: 36em; }
+
+/* phone only: the hint on the map stage */
+.hero-tap { display: none; position: absolute; left: 50%; bottom: var(--s-5); transform: translateX(-50%); z-index: 1; align-items: center; gap: 8px; pointer-events: none;
+  padding: 8px 14px; border-radius: 999px; background: color-mix(in oklab, var(--bg) 70%, transparent); backdrop-filter: blur(6px);
+  font: 500 13px/1 var(--font-text); color: var(--fg, #fff); white-space: nowrap; transition: opacity .6s; }
+.hero-tap i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 2.4s ease infinite; }
+.hero-tap.is-gone { opacity: 0; }
+
+/* the laboratório lives on its own page: a pill in the nav, not a chapter link */
+.nav__link--page { margin-left: var(--s-2); padding: 7px 14px !important; border-radius: 999px; background: var(--p-inv-accent, #a1ffcb); color: #232323 !important; font-weight: 600; }
+.nav__link--page::before, .nav__link--page::after { display: none !important; }
+.nav__link--page:hover { background: #fff; }

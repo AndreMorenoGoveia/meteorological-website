@@ -14,6 +14,7 @@ const CREW = {
 };
 const ARROW = c => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2l13 7.2-5.8 1.4L7.6 16.6z" fill="${c}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const K = 0.65; // pace: every move, typing and highlight takes K of its nominal time
 const kindOf = b => b.matches('h2, h3') ? 'head' : b.matches('.table-wrap') ? 'table' : b.matches('ol') ? 'steps' : b.matches('ul') ? 'list' : 'prose';
 const OWNER = { head: 'André', prose: 'Giovani', list: 'Giovani', table: 'Matheus', steps: 'Matheus' };
 const HELP = { 'André': 'ajudo no texto', 'Giovani': 'pego o próximo', 'Matheus': 'reforço no texto' };
@@ -54,7 +55,7 @@ export function armSwarm(dialog, reduced, onDone) {
     x = clampX(x);
     const mx = (c.x + x) / 2 + (y - c.y) * 0.12, my = (c.y + y) / 2 - Math.min(60, Math.abs(x - c.x) * 0.15);
     const a = c.el.animate([{ transform: `translate(${c.x}px, ${c.y}px)` }, { transform: `translate(${mx}px, ${my}px)`, offset: 0.5 }, { transform: `translate(${x}px, ${y}px)` }],
-      { duration: ms, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+      { duration: ms * K, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
     c.x = x; c.y = y;
     return a.finished.catch(() => {});
   };
@@ -86,7 +87,7 @@ export function armSwarm(dialog, reduced, onDone) {
     if (!L.length) { el.style.clipPath = ''; return; }
     await fly(c, base.x, base.y + L[0].bot - 4, 240);
     for (const ln of L) {
-      const dur = Math.max(90, ln.r / pxPerS * 1000), t0 = performance.now();
+      const dur = Math.max(40, ln.r / pxPerS * 1000 * K), t0 = performance.now();
       await new Promise(res => {
         const step = now => {
           if (el.closest('[data-done]')) return res();
@@ -131,7 +132,7 @@ export function armSwarm(dialog, reduced, onDone) {
     Object.assign(f.style, { left: box.x - 12 + 'px', top: box.y - 10 + 'px', width: box.w + 24 + 'px', height: box.h + 20 + 'px' });
     layer.append(f); b._frame = f;
     b.classList.add('is-framed');
-    f.animate([{ clipPath: 'inset(-20px 100% 100% -4px)' }, { clipPath: 'inset(-20px -4px -4px -4px)' }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+    f.animate([{ clipPath: 'inset(-20px 100% 100% -4px)' }, { clipPath: 'inset(-20px -4px -4px -4px)' }], { duration: 260 * K, easing: 'ease-out', fill: 'forwards' });
     await fly(c, box.x + box.w - 12, box.y + box.h, 200);
   }
 
@@ -172,7 +173,7 @@ export function armSwarm(dialog, reduced, onDone) {
     if (ks.length || b.dataset.dim) jobs.push((async () => {
       await waitFree(m); m.busy = true;
       for (const k of ks) { if (done.has(b)) break; const r = rel(k); await fly(m, r.x - 4, r.y + r.h - 4, 240); k.classList.add('k-on'); await fly(m, r.x + r.w, r.y + r.h - 4, 320); }
-      if (b.dataset.dim) for (const e of b.querySelectorAll(b.dataset.dim)) { if (done.has(b)) break; const r = rel(e); await fly(m, r.x + Math.min(r.w - 60, 360), r.y + r.h / 2, 200); e.classList.add('is-dim'); await sleep(120); }
+      if (b.dataset.dim) for (const e of b.querySelectorAll(b.dataset.dim)) { if (done.has(b)) break; const r = rel(e); await fly(m, r.x + Math.min(r.w - 60, 360), r.y + r.h / 2, 200); e.classList.add('is-dim'); await sleep(120 * K); }
       m.busy = false;
     })());
     if (b.dataset.circle) jobs.push((async () => {
